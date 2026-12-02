@@ -1,0 +1,9 @@
+# Personal character exports and backups
+*.pf2e.json
+fvtt-Actor-*.json
+*-from-wanderersguide.json
+
+.env
+.env.*
+Thumbs.db
+catalog-data.js.importing

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="description" content="A local level 1–20 character builder and progression planner for Pathfinder Second Edition Remaster.">
+  <title>Wayfinder · PF2e Character Sheet</title>
+  <script>
+    try {
+      if (localStorage.getItem("wayfinder.theme") === "light") document.documentElement.dataset.theme = "light";
+    } catch {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="catalog-data.js"></script>
+  <script defer src="summoner-remaster.js"></script>
+  <script defer src="deity-skills.js"></script>
+  <script defer src="advancement.js"></script>
+  <script defer src="multiclass.js"></script>
+  <script defer src="rules.js"></script>
+  <script defer src="spellcasting.js"></script>
+  <script defer src="spellbook-ui.js"></script>
+  <script defer src="validation.js"></script>
+  <script defer src="forge.js"></script>
+  <script defer src="foundry-import.js"></script>
+  <script defer src="planner.js"></script>
+  <script defer src="build-tree.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><div><strong>Wayfinder</strong><small>PATHFINDER 2E REMASTER</small></div></div>
+    <div class="toolbar">
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+      <button type="button" data-action="import">Import</button>
+      <button type="button" data-action="export">Export</button>
+      <button type="button" data-action="theme" id="theme-toggle">Light mode</button>
+      <button type="button" class="primary" data-action="new">New character</button>
+    </div>
+  </header>
+  <div class="layout" id="layout">
+    <aside aria-label="Character list" class="sidebar">
+      <button type="button" class="roster-tab" id="roster-toggle" data-action="roster-toggle" aria-expanded="true" aria-controls="roster-panel">
+        <span aria-hidden="true" class="roster-chevron">‹</span> Characters
+      </button>
+      <div id="roster-panel">
+        <div id="roster" class="roster"></div>
+        <p id="save-status" class="local-status" role="status"></p>
+      </div>
+    </aside>
+    <main id="workspace">
+      <header class="character-header" id="character-header"></header>
+      <nav class="navigation" aria-label="Character sections" id="navigation">
+        <button type="button" data-view="roadmap" aria-current="page">Progression</button>
+        <button type="button" data-view="build">Setup</button>
+        <button type="button" data-view="review">Review</button>
+        <button type="button" data-view="tree">Build tree</button>
+        <button type="button" data-view="spells">Spells</button>
+        <button type="button" data-view="skills">Skills</button>
+        <button type="button" data-view="library">Library</button>
+        <button type="button" data-view="sheet">Sheet</button>
+        <button type="button" data-view="journal">Journal</button>
+      </nav>
+      <div class="notice" id="notice" hidden></div>
+      <div id="screen"></div>
+      <footer><a href="https://downloads.paizo.com/RemasterPlayerCoreCharacterSheet.pdf">Paizo’s Remaster sheet</a><span aria-hidden="true">·</span><a href="https://paizo.com/pathfinder/faq/">Rules errata</a><span aria-hidden="true">·</span><a href="ORCLicense.md">ORC attribution</a><span aria-hidden="true">·</span><a href="OpenGameLicense.md">Open Game License</a></footer>
+    </main>
+  </div>
+</body>
+</html>
