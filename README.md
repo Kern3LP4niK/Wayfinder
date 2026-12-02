@@ -28,7 +28,7 @@ Choose a multiclass dedication in a regular class feat slot or a Free Archetype 
 
 The browser saves the roster and roadmap automatically. **Export** saves a character and its entire plan as Wayfinder JSON. **Import** opens a Wayfinder backup or a Foundry PF2e character actor JSON as a new roster entry. Use the same browser, profile, and file location to reopen your roster. Private browsing and some browser settings can prevent local saves. Existing Wayfinder character files open with an empty roadmap if they predate the planner.
 
-The selected level’s **checklist** shows maximum HP, proficiency increases, automatic features, open build choices, and spellcasting changes together. It includes separate milestone boosts for either edition of Summoner Dedication. The level outline previews open choices and spell slot changes across the build.
+The top of each level in **Progression** summarizes outstanding choices and imported history to confirm. The level’s checklist shows automatic gains alongside build choices and spellcasting changes. **Review** checks spell choices when they become available and when a gap opens. A later spell choice fills the repertoire from its recorded level forward.
 
 Record starting languages under **Progression → Level 1 → Languages**. Ancestry languages are filled in automatically. Additional choices appear at level 1 and when a later boost raises your Intelligence modifier. **Sheet** lists the languages known at the selected level.
 

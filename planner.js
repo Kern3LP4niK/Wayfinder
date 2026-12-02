@@ -303,6 +303,7 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
     if (sorcererBloodline(c)?.name === "Bloodline: Draconic") {
       add("Dragon exemplar tradition", [draconicTradition(c)]);
     }
+    if (c.className === "Cleric") add("Divine font", [{ heal: "Healing font", harm: "Harmful font" }[c.casting.font]]);
   }
   for (const slot of featSlots(c, level)) add(slot.label, [catalogById.get(step.slots[slot.id])?.name], 1, 0, slot.id);
   const distinct = (values) => [...new Set(values.filter(Boolean))];
@@ -326,7 +327,10 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
     add(entry ? `${entry.name} additional choice` : "Additional granted choice",
       [entry && (grant.kind === "feat" ? catalogById.get(grant.value)?.name : grant.value)], 1, 0, `grant:${grant.id}`);
   }
-  if (summoner?.gained === level) add("Eidolon", [summoner.state.eidolon]);
+  if (summoner?.gained === level) {
+    add("Eidolon", [summoner.state.eidolon]);
+    if (summoner.dragon) add("Dragon eidolon tradition", [summoner.tradition]);
+  }
   for (const { entry, gained, choices } of dedicationTraining.values()) {
     if (gained === level) add(`${entry.name} skill choices`, choices.map(({ chosen }) => chosen), choices.length);
   }
@@ -374,22 +378,32 @@ function progressionLevels(c, skillHistory, dedicationTraining, languages) {
     const tasks = levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedicationTraining, languages);
     const spellChanges = spellLevelChanges(plan, previous);
     previous = plan;
-    const newChoices = spellChanges.flatMap(({ choices }) => choices.filter(({ gained }) => gained > 0));
-    const open = tasks.reduce((total, task) => total + task.missing, 0)
-      + newChoices.reduce((total, choice) => total + Math.min(choice.gained, choice.missing), 0);
-    const hasHistory = [...tasks, ...newChoices].some(({ history }) => history);
+    const requirements = [...tasks, ...spellChanges.flatMap(({ source, choices }) =>
+      choices.filter(spellChoiceChanged).map((choice) => ({ ...choice, label: `${source.label} · ${choice.label}` })))];
+    const outstanding = requirements.filter(({ missing, history }) => missing || history);
+    const open = outstanding.reduce((total, choice) => total + choice.missing, 0);
+    const history = outstanding.reduce((total, choice) => total + choice.history, 0);
     const slotChanges = spellChanges.flatMap(({ slots }) => slots.flatMap((count, rank) => count ? [spellSlotChangeText(count, rank)] : []));
     const picks = levelChoicesText(c, level, dedicationTraining);
     const highlights = [...new Set([...automatic.map(({ name }) => name), ...slotChanges])];
-    const openLabels = [...new Set([...tasks, ...newChoices].filter(({ missing }) => missing).map(({ label }) => label))];
-    return { level, automatic, entries, summoner, tasks, spellChanges, open, hasHistory, highlights, picks, openLabels };
+    const openLabels = [...new Set(outstanding.filter(({ missing }) => missing).map(({ label }) => label))];
+    return { level, automatic, entries, summoner, tasks, spellChanges, open, history, highlights, picks, openLabels, outstanding };
   });
 }
 
+function levelChoiceSummary({ outstanding, open, history }) {
+  if (!outstanding.length) return '<p class="muted">All tracked choices for this level are recorded.</p>';
+  const labels = [open ? `${open} ${open === 1 ? "choice" : "choices"} open` : "", history ? `History to confirm (${history})` : ""];
+  return `<details class="rule-card level-choice-summary">
+    <summary><strong>${labels.filter(Boolean).join(" · ")}</strong></summary>
+    <div class="rule-body"><ul>${outstanding.map(({ label, missing, history }) =>
+      `<li>${escapeHTML(label)}${choiceStatus(missing, history)}</li>`).join("")}</ul></div></details>`;
+}
+
 function progressionLadder(c, levels) {
-  const status = ({ level, open, hasHistory }) => !c.className && level > 1 ? ""
-    : [open ? `${open} ${open === 1 ? "choice" : "choices"} open` : !hasHistory ? "Choices recorded" : "",
-      hasHistory ? "History to confirm" : ""].filter(Boolean).join(" · ");
+  const status = ({ level, open, history }) => !c.className && level > 1 ? ""
+    : [open ? `${open} ${open === 1 ? "choice" : "choices"} open` : !history ? "Choices recorded" : "",
+      history ? "History to confirm" : ""].filter(Boolean).join(" · ");
   return `<aside class="card progression-ladder" aria-label="Level progression">
     <div class="card-heading"><h2>Levels 1–20</h2></div>
     <ol class="progression-levels">${levels.map((row) => {
@@ -476,7 +490,8 @@ function roadmap(c, stats) {
   const skillHistory = foundrySkillHistory(c);
   const languages = languagePlan(c);
   const progression = progressionLevels(c, skillHistory, dedicationTraining, languages);
-  const { automatic, entries, tasks, spellChanges, summoner } = progression[level - 1];
+  const current = progression[level - 1];
+  const { automatic, entries, tasks, spellChanges, summoner } = current;
   const auditedFeats = auditFeatTimeline(c).levels.get(level);
   const featFindings = new Map(auditedFeats.map(({ record, findings }) => [record.key, findings]));
   const slots = featSlots(c, level);
@@ -521,6 +536,7 @@ function roadmap(c, stats) {
     </div>`, '<button type="button" data-view="review">Review build</button>', "roadmap-top")}
     <div class="progression-workspace">${progressionLadder(c, progression)}<div class="progression-editor">
     ${card(level === 1 ? "Level 1 starting choices" : `Level ${level} choices`, `
+      ${c.className || level === 1 ? levelChoiceSummary(current) : ""}
       ${level === 1 ? startingChoices(c, featureChoices) : ""}
       ${settingsWaivers}
       ${!spellChanges.length && stats.casting.some((source) => source.kind !== "ritual") ? '<div class="slot"><div class="slot-header"><strong>Spell choices</strong><button type="button" data-view="spells">Plan spells</button></div></div>' : ""}

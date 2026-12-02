@@ -473,14 +473,15 @@ function spellPlanChoices(c, source, rows) {
     const candidate = { ...row, entry };
     return spellKind(entry) === "normal" && row.rank <= highest && onList(candidate) ? [candidate] : [];
   }) : [];
-  const distinctSpells = (list) => new Set(list.map((row) => `${row.id}@${row.rank}`));
+  const choiceId = (row) => `${spellNameKey(row.entry.name)}@${row.rank}`;
+  const distinctSpells = (list) => new Set(list.map(choiceId));
   const choices = [];
   function add(key, label, target, eligible, { perLevel = false, signature = false, repertoire = null } = {}) {
     if (!target) return;
     const recorded = distinctSpells(valid.filter((row) => (signature || !row.automatic || row.planned)
       && (!perLevel || row.gained === c.level) && eligible(row)));
     const remaining = Math.max(0, target - recorded.size);
-    const candidates = signature ? 0 : distinctSpells(historical.filter((row) => eligible(row) && !recorded.has(`${row.id}@${row.rank}`))).size;
+    const candidates = signature ? 0 : distinctSpells(historical.filter((row) => eligible(row) && !recorded.has(choiceId(row)))).size;
     const history = Math.min(remaining, candidates);
     choices.push({ key, label, target, perLevel, recorded: Math.min(target, recorded.size), missing: remaining - history, history, repertoire });
   }
@@ -545,14 +546,21 @@ function spellPlanAt(c, level) {
   return spellLevelPlan(preview, sources, effectiveSpellRecords(preview, sources));
 }
 
+const spellChoiceChanged = ({ gained, opened }) => gained > 0 || opened;
+
 function spellLevelChanges(current, previous) {
   const ids = new Set([...current.keys(), ...previous.keys()]);
   return [...ids].flatMap((id) => {
     const now = current.get(id);
     const before = previous.get(id);
     const slots = spellRanks.map((rank) => (now?.source.slots[rank] ?? 0) - (before?.source.slots[rank] ?? 0));
-    const choices = (now?.choices ?? []).map((choice) => ({ ...choice, gained: choice.perLevel ? choice.target
-      : Math.max(0, choice.target - (before?.choices.find(({ key }) => key === choice.key)?.target ?? 0)) }));
+    const previousChoices = new Map((before?.choices ?? []).map((choice) => [choice.key, choice]));
+    const choices = (now?.choices ?? []).map((choice) => {
+      const prior = previousChoices.get(choice.key);
+      const gained = choice.perLevel ? choice.target : Math.max(0, choice.target - (prior?.target ?? 0));
+      const opened = choice.missing > (prior?.missing ?? 0) || choice.history > (prior?.history ?? 0);
+      return { ...choice, gained, opened };
+    });
     const learned = now?.learned ?? [];
     const boundedSwap = now?.source.bounded && now.source.mode === "spontaneous" && before
       && spellRanks.slice(1).some((rank) => before.source.baseSlots[rank] && !now.source.baseSlots[rank]);
@@ -609,7 +617,7 @@ function reviewCasting(c) {
   const approved = [];
   const sources = spellcastingSources(c);
   const spells = effectiveSpellRecords(c, sources);
-  const earlierPlans = new Map();
+  const earlierPlans = new Map([[c.level, spellLevelPlan(c, sources, spells)]]);
   const planAt = (level) => {
     if (!earlierPlans.has(level)) earlierPlans.set(level, spellPlanAt(c, level));
     return earlierPlans.get(level);
@@ -621,6 +629,14 @@ function reviewCasting(c) {
     const history = choices.filter((choice) => choice.history).map(({ label, history }) => `${label} (${history})`);
     if (history.length) issues.push({ level, type: "history", spells: true, message: `${source.label} — confirm learning levels for ${history.join(", ")}. The Forge export lists the spells at level ${c.foundry.level}.` });
   }
+  let previous = new Map();
+  for (let level = 1; level <= c.level; level++) {
+    const current = planAt(level);
+    for (const { source, choices } of spellLevelChanges(current, previous)) {
+      if (!source.castingLocked) reportMissing(source, choices.filter(spellChoiceChanged), level);
+    }
+    previous = current;
+  }
   for (const source of sources) {
     if (source.castingLocked) {
       if (source.state.spells.some((row) => row.gained <= c.level && (!row.removed || row.removed > c.level))) {
@@ -629,19 +645,6 @@ function reviewCasting(c) {
       continue;
     }
     const rows = spells.get(source.id);
-    const choices = spellPlanChoices(c, source, rows);
-    reportMissing(source, choices, c.level);
-    if (source.kind === "archetype" || choices.some(({ perLevel }) => perLevel)) {
-      let previous = new Map();
-      for (let level = 1; level < c.level; level++) {
-        const plan = planAt(level).get(source.id);
-        if (!plan) continue;
-        const additions = plan.choices.filter(({ key, target, perLevel }) => perLevel
-          || source.kind === "archetype" && target > (previous.get(key) ?? 0));
-        reportMissing(plan.source, additions, level);
-        previous = new Map(plan.choices.map(({ key, target }) => [key, target]));
-      }
-    }
     const ordinary = !["focus", "ritual"].includes(source.kind);
     if (ordinary && !source.tradition) add(source.draconic ? "Choose your dragon exemplar’s tradition in Progression at level 1."
       : `${source.label}: choose a tradition.`, source.draconic ? 1 : c.level, "incomplete");
