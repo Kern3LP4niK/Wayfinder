@@ -220,7 +220,7 @@ function featIssues(c, record, earlier, baseline) {
   const summonerDedication = group === "summoner" && !isDedication(entry)
     && earlier.find(({ entry: prior }) => isSummonerDedication(prior))?.entry;
   if (summonerDedication && entry.remaster !== summonerDedication.remaster) {
-    add(`Choose a ${summonerDedication.remaster ? "Remaster" : "Legacy"} feat for this Summoner Dedication.`);
+    add(`Choose a ${editionLabel(summonerDedication.remaster)} feat for this Summoner Dedication.`);
   }
   if (isDedication(entry) && entry.traits.includes("multiclass") && group === slug(c.className)) {
     add("A multiclass dedication must be for a different class.");

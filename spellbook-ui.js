@@ -139,7 +139,7 @@ function spellSourceCard(c, stats, source, known, focus) {
   const casting = !source.castingLocked && !["focus", "ritual", "innate"].includes(source.kind);
   const attack = (stats.values[source.key] ?? 0) + proficiency(c.level, source.proficiency) + (c.saveAdjustments.spell ?? 0);
   const summary = id === "ritual" ? "" : `<p class="muted">${escapeHTML([source.draconic ? source.state.exemplar : source.summoner ? source.state.eidolon : "",
-    source.summoner ? (source.legacySummoner ? "Legacy" : "Remaster") : "",
+    source.summoner ? editionLabel(!source.legacySummoner) : "",
     source.castingLocked ? "Summoner Dedication" : spellModeLabels[source.mode], source.tradition,
     source.castingLocked ? "" : `${signed(attack)} spell attack · DC ${10 + attack}`].filter(Boolean).join(" · "))}</p>`;
   const font = id === "special:font" ? field("Divine font", spellControl(id, "font", c.casting.font,

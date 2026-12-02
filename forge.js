@@ -151,7 +151,7 @@ async function createForgeActor(plan) {
     record.remaster !== undefined && record.remaster !== item.system?.publication?.remaster);
   if (wrongEdition.length) {
     throw new Error("Your PF2e compendiums need the selected Summoner edition for: " +
-      wrongEdition.map(({ record }) => `${record.name} (${record.remaster ? "Remaster" : "Legacy"})`).join(", "));
+      wrongEdition.map(({ record }) => `${record.name} (${record.remaster ? "Current" : "Legacy"})`).join(", "));
   }
   const itemByKey = new Map();
   const usedLocations = new Map();

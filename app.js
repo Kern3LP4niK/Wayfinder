@@ -419,6 +419,11 @@ byId("screen").addEventListener("change", ({ target }) => {
   if (handlePlannerField(target, "change")) return;
   const path = target.dataset.path;
   if (!path) return;
+  if (path === "tree.group") {
+    treeGroup = target.value === "type" ? "type" : "level";
+    render({ focusPath: path });
+    return;
+  }
   if (path.includes(".languages.")) {
     updateControl(target);
     save();

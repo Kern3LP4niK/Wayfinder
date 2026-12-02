@@ -4,7 +4,7 @@ Wayfinder is a personal Pathfinder Second Edition character builder and level 1�
 
 Wayfinder starts in dark mode. Use **Light mode** or **Dark mode** in the header to save your preference for this browser.
 
-Use the **Characters** tab along the left edge to collapse or reopen the roster. **Build tree** groups the current plan into expandable skills, spells, and selections through the selected level.
+Use the **Characters** tab along the left edge to collapse or reopen the roster.
 
 ## Getting started
 
@@ -14,7 +14,9 @@ Use the **Characters** tab along the left edge to collapse or reopen the roster.
 4. Use **Sheet** to play or check totals at the selected level. The sheet tracks HP, Hero Points, XP, shield status, conditions, and Strike modifiers.
 5. Open **Review** to check the build through the selected level, or choose **Audit all 20 levels** to include the full plan while keeping the sheet at its current level. Findings identify the level where a choice is missing or a rule needs attention. Printed prerequisites the app cannot evaluate appear under manual review.
 
-Search **Library** by name, trait, or source. Open an entry to read the rules and prerequisites. Entries include printed Remaster and legacy options. Feat-slot searches show which options the recorded build qualifies for at the chosen level, which need an exception, and which have access or prerequisites to confirm. **Show feats outside this slot** includes other feat categories. Choose a blocked feat with **Choose with GM exception** and record an optional reason in **Progression**. **Review** keeps that choice’s findings visible under GM exceptions.
+Open **Build tree** to browse all 20 levels. Expand a level to follow choices from their source, such as an ancestry feat and the cantrip it grants. **Group by** switches between level and feature type. Use **Edit level** to open that level in Progression.
+
+Search **Library** by name, trait, or source. Open an entry to read the rules and prerequisites. The **Edition** filter shows **Current**, **Legacy**, or both. Feat-slot searches show which options the recorded build qualifies for at the chosen level, which need an exception, and which have access or prerequisites to confirm. **Show feats outside this slot** includes other feat categories. Choose a blocked feat with **Choose with GM exception** and record an optional reason in **Progression**. **Review** keeps that choice’s findings visible under GM exceptions.
 
 ## Campaign rules and granted choices
 
@@ -42,7 +44,7 @@ For the Draconic bloodline, record the dragon exemplar and its tradition in **Pr
 
 The Summoner archetype has its own eidolon and tradition settings. Wayfinder uses Arcane for the bundled Secrets of Magic Cunning Dragon and Marauding Dragon eidolons. Basic Summoner Spellcasting unlocks that archetype's separate repertoire and slots.
 
-Summoner Dedication defaults to the [Impossible Magic Remaster](https://2e.aonprd.com/Archetypes.aspx?ID=389) for new picks. Its Basic Summoner Spellcasting starts at level 4 and uses regular archetype slots. The [Secrets of Magic Legacy edition](https://2e.aonprd.com/Archetypes.aspx?ID=96&NoRedirect=1) starts at level 6 and uses bounded slots. The **Edition** filter shows either version. Imported feats use their recorded edition. At the dedication’s level, **Switch to Remaster** or **Switch to Legacy** updates matching Summoner feats and retains their recorded choices. Review flags remaining edition conflicts.
+Summoner Dedication defaults to the [current Impossible Magic version](https://2e.aonprd.com/Archetypes.aspx?ID=389) for new picks. Its Basic Summoner Spellcasting starts at level 4 and uses regular archetype slots. The [Secrets of Magic Legacy edition](https://2e.aonprd.com/Archetypes.aspx?ID=96&NoRedirect=1) starts at level 6 and uses bounded slots. The **Edition** filter shows either version. Imported feats use their recorded edition. At the dedication’s level, **Switch to Current** or **Switch to Legacy** updates matching Summoner feats and retains their recorded choices. Review flags remaining edition conflicts.
 
 Both versions grant Manifest Eidolon, bar tandem actions, and give separate eidolon boosts at levels 5, 10, 15, and 20. The Legacy dragon grants Arcana and Intimidation. The [Remaster dragon](https://2e.aonprd.com/Eidolons.aspx?ID=21) grants Intimidation and the skill matching the recorded tradition. Record any replacements under **Summoner Dedication skill training**. Existing replacements linked under **Other granted choices** still count. **Review** flags missing replacements and the mounted movement interaction between Steed Form and the dedication.
 

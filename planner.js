@@ -59,12 +59,14 @@ function entryKind(entry) {
   }[entry.kind] ?? "Feat";
 }
 
+const editionLabel = (remaster) => remaster ? "Current" : "Legacy";
+
 function entryMetadata(entry) {
   let level;
   if (entry.kind === "spell" && entry.level > 0 && !entry.traits.includes("cantrip")) level = `Rank ${entry.level}`;
   else if (entry.kind !== "spell" && entry.level >= 0) level = `Level ${entry.level}`;
   return [entryKind(entry), level, entry.action, entry.rarity && entry.rarity !== "common" ? entry.rarity : "",
-    entry.source, entry.source ? (entry.remaster ? "Remaster" : entry.kind === "spell" ? "Pre-Remaster source" : "Legacy") : ""].filter(Boolean).join(" · ");
+    entry.source, entry.source ? editionLabel(entry.remaster) : ""].filter(Boolean).join(" · ");
 }
 
 function catalogSource(entry) {
@@ -490,7 +492,7 @@ function roadmap(c, stats) {
     displayedFeatChoices.add(id);
     return `<div class="slot"><div class="slot-header"><strong>${slot.label}</strong>
       <div><button type="button" data-plan="choose" data-slot="${slot.id}" data-kind="${slot.kind}" aria-label="${entry ? "Change" : "Choose"} ${slot.label.toLowerCase()}">${entry ? "Change" : "Choose"}</button>
-      ${isSummonerDedication(entry) ? `<button type="button" class="ghost" data-plan="switch-summoner" data-slot="${slot.id}">Switch to ${entry.remaster ? "Legacy" : "Remaster"}</button>` : ""}
+      ${isSummonerDedication(entry) ? `<button type="button" class="ghost" data-plan="switch-summoner" data-slot="${slot.id}">Switch to ${editionLabel(!entry.remaster)}</button>` : ""}
       ${id ? `<button type="button" class="ghost" data-plan="clear-slot" data-slot="${slot.id}" aria-label="Clear ${slot.label.toLowerCase()}">Clear</button>` : ""}</div></div>
       ${rule}${attached ? `<div class="attached-feat-choices">${attached}</div>` : ""}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
   });
@@ -566,7 +568,7 @@ function library(c) {
   return card("Rules library", `${intro}<div class="fields library-filters">
     <label class="field"><span>Search name, trait, or source</span><input type="search" data-plan-field="query" value="${escapeHTML(filter.query)}"></label>
     ${scoped ? "" : field("Category", select("library.kind", filter.kind, Object.entries(catalogLabels), "All categories"))}
-    ${field("Edition", select("library.edition", filter.edition, [["remaster", "Remaster"], ["legacy", spellSource ? "Pre-Remaster sources" : "Legacy sources"]], "All editions"))}
+    ${field("Edition", select("library.edition", filter.edition, [["remaster", "Current"], ["legacy", "Legacy"]], "All editions"))}
     ${scoped ? `<label class="checkline"><input type="checkbox" data-plan-field="gm"${filter.gm ? " checked" : ""}>
       ${spellSource ? "Show spells that need a GM exception" : "Show feats outside this slot"}</label>` : ""}
   </div><div id="library-results">${libraryResults(c)}</div>`,
