@@ -64,7 +64,7 @@ function entryMetadata(entry) {
   if (entry.kind === "spell" && entry.level > 0 && !entry.traits.includes("cantrip")) level = `Rank ${entry.level}`;
   else if (entry.kind !== "spell" && entry.level >= 0) level = `Level ${entry.level}`;
   return [entryKind(entry), level, entry.action, entry.rarity && entry.rarity !== "common" ? entry.rarity : "",
-    entry.source, entry.source ? (entry.remaster ? "Remaster" : "Legacy") : ""].filter(Boolean).join(" · ");
+    entry.source, entry.source ? (entry.remaster ? "Remaster" : entry.kind === "spell" ? "Pre-Remaster source" : "Legacy") : ""].filter(Boolean).join(" · ");
 }
 
 function catalogSource(entry) {
@@ -141,7 +141,7 @@ function plannedTraining(c, level, step) {
   const previous = { ...c, level: level - 1 };
   const abilities = activeAbilities(previous);
   const trained = skillGrants(c);
-  return `<fieldset><legend>Intelligence increase</legend><p class="muted">Choose a new trained skill and record your new language in the level notes.</p>
+  return `<fieldset><legend>Skill training from Intelligence</legend>
     <div class="fields">${Array.from({ length: count }, (_, i) => {
       const current = step.bonusSkills[i] ?? "";
       const options = skillKeys.map((name) => {
@@ -178,7 +178,7 @@ function waiverControls(step, level, key, id, findings = []) {
     field("GM note", textField(`roadmap.${level}.waivers.${key}.note`, step.waivers[key].note, "Optional reason", 500)) : ""}</div></div>`;
 }
 
-function featureChoiceFields(c, entries, step, level, featFindings) {
+function featureChoiceFields(c, entries, step, level, featFindings, title = "Feature choices") {
   const present = new Set();
   const fields = entries.flatMap((entry) => catalogChoiceSpecs(entry).flatMap((choice) => {
     const key = featureChoiceKey(entry, choice);
@@ -206,7 +206,7 @@ function featureChoiceFields(c, entries, step, level, featFindings) {
     return options.length ? [field(label ? `${entry.name} · ${label}` : entry.name,
       select(path, selected, options.map((option) => [option.id, option.name]), "Choose option"))] : [];
   }));
-  return fields.length ? `<fieldset><legend>Feature choices</legend><div class="fields">${fields.join("")}</div></fieldset>` : "";
+  return fields.length ? `<fieldset><legend>${escapeHTML(title)}</legend><div class="fields">${fields.join("")}</div></fieldset>` : "";
 }
 
 function dedicationTrainingFields(level, training) {
@@ -233,7 +233,9 @@ function additionalGrantFields(c, entries, step, featFindings) {
     <button type="button" class="ghost" data-plan="remove-grant" data-id="${grant.id}">Remove granted choice</button></div>`;
   }).join("");
   if (!sources.length && !rows) return "";
-  return `<fieldset><legend>Other granted choices</legend>${rows}<button type="button" data-plan="add-grant"${sources.length ? "" : " disabled"}>Add granted choice</button></fieldset>`;
+  return `<details class="rule-card manual-grants"${rows ? " open" : ""}><summary><strong>Other granted choices</strong></summary>
+    <div class="rule-body"><p class="muted">Record a choice granted by a feat or feature that Wayfinder does not offer automatically.</p>
+    ${rows}<div><button type="button" data-plan="add-grant"${sources.length ? "" : " disabled"}>Add granted choice</button></div></div></details>`;
 }
 
 function review(c) {
@@ -266,6 +268,7 @@ function levelChoicesText(c, level, dedicationTraining) {
   ].filter(Boolean) : [];
   const names = [...starting, ...(step?.skills ?? []).filter(Boolean).map((name) => name.replace(/^Lore: /, "")),
     ...(step?.bonusSkills ?? []).filter(Boolean),
+    ...(step?.languages ?? []).filter(Boolean).map(languageLabel),
     ...[...dedicationTraining.values()].filter(({ gained }) => gained === level)
       .flatMap(({ granted, improved }) => [...granted, ...Object.keys(improved)]),
     ...[...Object.values(step?.slots ?? {}), ...Object.values(step?.features ?? {}), ...step?.extras ?? []]
@@ -276,7 +279,7 @@ function levelChoicesText(c, level, dedicationTraining) {
   return [...new Set(names)];
 }
 
-function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedicationTraining) {
+function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedicationTraining, languages) {
   const step = c.roadmap[level] ?? blankPlanStep();
   const rows = [];
   const hasSnapshot = level <= (c.foundry?.level ?? 0);
@@ -295,6 +298,9 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
     if (profile.skillChoices?.length > 1) add("Class skill", [profile.skillChoices.includes(c.classSkill) && c.classSkill]);
     const { chosen, required } = startingSkillChoices(c);
     add("Starting skill training", chosen, required, skillHistory.training.length);
+    if (sorcererBloodline(c)?.name === "Bloodline: Draconic") {
+      add("Dragon exemplar tradition", [draconicTradition(c)]);
+    }
   }
   for (const slot of featSlots(c, level)) add(slot.label, [catalogById.get(step.slots[slot.id])?.name], 1, 0, slot.id);
   const distinct = (values) => [...new Set(values.filter(Boolean))];
@@ -303,6 +309,8 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
   add("Skill increases", step.skills.slice(0, increases), increases, skillHistory.ranks);
   const training = bonusTrainingCount(c, level);
   add("Training from Intelligence", step.bonusSkills.slice(0, training), training, skillHistory.training.length);
+  const language = languages.rows.get(level);
+  add("Languages", language.chosen.map(languageLabel), language.count, language.history);
   for (const entry of new Set(entries)) for (const spec of catalogChoiceSpecs(entry)) {
     if (!spec.featCategory && !spec.skillRank && !spec.trainedSkill && !spec.lore && !featureOptions(spec).length) continue;
     const key = featureChoiceKey(entry, spec);
@@ -353,7 +361,7 @@ function advancementChecklist(c, stats, automatic, tasks, spellChanges, auditedF
     </div>`);
 }
 
-function progressionLevels(c, skillHistory, dedicationTraining) {
+function progressionLevels(c, skillHistory, dedicationTraining, languages) {
   let previous = new Map();
   return Array.from({ length: 20 }, (_, index) => {
     const level = index + 1;
@@ -361,7 +369,7 @@ function progressionLevels(c, skillHistory, dedicationTraining) {
     const entries = [...automatic, ...planEntriesAt(c, level)];
     const plan = spellPlanAt(c, level);
     const summoner = plan.get("archetype:summoner")?.source;
-    const tasks = levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedicationTraining);
+    const tasks = levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedicationTraining, languages);
     const spellChanges = spellLevelChanges(plan, previous);
     previous = plan;
     const newChoices = spellChanges.flatMap(({ choices }) => choices.filter(({ gained }) => gained > 0));
@@ -397,6 +405,19 @@ function progressionLadder(c, levels) {
   </aside>`;
 }
 
+function draconicExemplarFields(c) {
+  const bloodline = sorcererBloodline(c);
+  if (bloodline?.name !== "Bloodline: Draconic") return "";
+  const id = "class:sorcerer";
+  const state = spellcastingState(c, id);
+  const tradition = draconicTradition(c);
+  const giftName = draconicGiftLine(bloodline, tradition)?.match(/2nd:\s*([^;]+)/i)?.[1];
+  return `<fieldset><legend>Draconic bloodline · Dragon exemplar</legend><div class="fields">
+    ${field("Exemplar tradition", spellControl(id, "tradition", tradition, magicTraditions.map((key) => [key, key[0].toUpperCase() + key.slice(1)]), "Choose tradition"))}
+    ${field("Specific dragon (optional)", spellText(id, "exemplar", state.exemplar))}
+    </div>${tradition ? `<p class="muted">Trained in ${escapeHTML(traditionSkill[tradition])} and Intimidation${giftName ? ` · Rank 2 gift ${escapeHTML(giftName)}` : ""}</p>` : ""}</fieldset>`;
+}
+
 function startingChoices(c, featureChoices) {
   const { chosen, granted, required } = startingSkillChoices(c);
   const options = required == null ? "" : `<fieldset><legend>Starting skill training</legend>
@@ -404,7 +425,7 @@ function startingChoices(c, featureChoices) {
     <div class="starting-skills">${skillKeys.filter((name) => !granted.has(name)).map((name) =>
       `<label class="checkline">${checkbox(`skillTraining.${name}`, chosen.includes(name))} ${name}</label>`).join("")}</div></fieldset>`;
   return `${c.className ? `<fieldset><legend>Class choices</legend>${classSetupFields(c)}</fieldset>` : ""}
-    ${featureChoices}
+    ${featureChoices}${draconicExemplarFields(c)}
     <fieldset><legend>Ancestry boosts</legend>${ancestryBoostFields(c)}</fieldset>
     ${c.background ? `<fieldset><legend>Background boosts</legend>${backgroundBoostFields(c)}</fieldset>` : ""}
     <fieldset><legend>Free attribute boosts</legend><div class="fields">${boosts("freeBoosts", c.freeBoosts, Array(4).fill(attributeKeys))}</div></fieldset>${options}`;
@@ -451,21 +472,27 @@ function roadmap(c, stats) {
   const preview = { ...c, level: 20 };
   const dedicationTraining = multiclassSkillPlan(preview, activeAbilities(preview));
   const skillHistory = foundrySkillHistory(c);
-  const progression = progressionLevels(c, skillHistory, dedicationTraining);
+  const languages = languagePlan(c);
+  const progression = progressionLevels(c, skillHistory, dedicationTraining, languages);
   const { automatic, entries, tasks, spellChanges, summoner } = progression[level - 1];
   const auditedFeats = auditFeatTimeline(c).levels.get(level);
   const featFindings = new Map(auditedFeats.map(({ record, findings }) => [record.key, findings]));
   const slots = featSlots(c, level);
-  const featureChoices = featureChoiceFields(c, entries, step, level, featFindings);
+  const slotted = new Set(slots.map(({ id }) => step.slots[id]).filter(Boolean));
+  const featureChoices = featureChoiceFields(c, entries.filter(({ id }) => !slotted.has(id)), step, level, featFindings);
+  const displayedFeatChoices = new Set();
   const featRows = slots.map((slot) => {
     const id = step.slots[slot.id];
     const entry = catalogById.get(id);
     const rule = entry ? catalogCard(entry) : `<p class="muted">${id ? "This entry is unavailable in the current catalog." : "Choose a feat to fill this slot."}</p>`;
+    const attached = entry && !displayedFeatChoices.has(id)
+      ? featureChoiceFields(c, [entry], step, level, featFindings, `Choices from ${entry.name}`) : "";
+    displayedFeatChoices.add(id);
     return `<div class="slot"><div class="slot-header"><strong>${slot.label}</strong>
       <div><button type="button" data-plan="choose" data-slot="${slot.id}" data-kind="${slot.kind}" aria-label="${entry ? "Change" : "Choose"} ${slot.label.toLowerCase()}">${entry ? "Change" : "Choose"}</button>
       ${isSummonerDedication(entry) ? `<button type="button" class="ghost" data-plan="switch-summoner" data-slot="${slot.id}">Switch to ${entry.remaster ? "Legacy" : "Remaster"}</button>` : ""}
       ${id ? `<button type="button" class="ghost" data-plan="clear-slot" data-slot="${slot.id}" aria-label="Clear ${slot.label.toLowerCase()}">Clear</button>` : ""}</div></div>
-      ${rule}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
+      ${rule}${attached ? `<div class="attached-feat-choices">${attached}</div>` : ""}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
   });
   const historical = Object.keys(step.slots).filter((key) => !slots.some((slot) => slot.id === key));
   const skillCount = skillIncreaseCount(c, level);
@@ -502,7 +529,7 @@ function roadmap(c, stats) {
           ? `${escapeHTML(summoner.dragon.name)} restores ${ATTRIBUTES[summoner.dragon.attribute]} from +3 to +4 before applying these boosts.`
           : "Restore the ability reduced by Summoner Dedication before applying these boosts."}</p>` : ""}
         <div class="fields">${boosts(`eidolonBoosts.${level}`, c.eidolonBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
-      ${level === 1 ? "" : featureChoices}${plannedTraining(c, level, step)}${plannedSkills(c, level, step)}${featRows.join("")}
+      ${level === 1 ? "" : featureChoices}${plannedTraining(c, level, step)}${languageFields(c, languages)}${plannedSkills(c, level, step)}${featRows.join("")}
       ${dedicationTrainingFields(level, dedicationTraining)}
       ${additionalGrantFields(c, entries, step, featFindings)}
       ${historical.map((key) => `<div class="slot"><div class="slot-header"><strong>Previous slot</strong>
@@ -539,7 +566,7 @@ function library(c) {
   return card("Rules library", `${intro}<div class="fields library-filters">
     <label class="field"><span>Search name, trait, or source</span><input type="search" data-plan-field="query" value="${escapeHTML(filter.query)}"></label>
     ${scoped ? "" : field("Category", select("library.kind", filter.kind, Object.entries(catalogLabels), "All categories"))}
-    ${field("Edition", select("library.edition", filter.edition, [["remaster", "Remaster"], ["legacy", "Legacy"]], "All editions"))}
+    ${field("Edition", select("library.edition", filter.edition, [["remaster", "Remaster"], ["legacy", spellSource ? "Pre-Remaster sources" : "Legacy sources"]], "All editions"))}
     ${scoped ? `<label class="checkline"><input type="checkbox" data-plan-field="gm"${filter.gm ? " checked" : ""}>
       ${spellSource ? "Show spells that need a GM exception" : "Show feats outside this slot"}</label>` : ""}
   </div><div id="library-results">${libraryResults(c)}</div>`,

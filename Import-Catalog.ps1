@@ -278,6 +278,7 @@ try {
                         hp = [int]$s.hp; speed = [int]$s.speed; groups = @(Get-BoostGroups $s.boosts)
                         flaws = @($s.flaws.Values | ForEach-Object value | Where-Object { $_ }); vision = $s.vision
                         languages = @($s.languages.value | Where-Object { $_ }); size = $s.size
+                        additionalLanguages = @{ extra = [int]$s.additionalLanguages.count; choices = @($s.additionalLanguages.value | Where-Object { $_ }) }
                     } }
                     'background' { $record.profile = @{
                         groups = @(Get-BoostGroups $s.boosts); skills = @($s.trainedSkills.value | Where-Object { $_ })

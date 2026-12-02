@@ -172,7 +172,7 @@ function catalogChoiceSpecs(entry) {
   }
   if (entry.name === "Assurance") choices.push({ flag: "skill", trainedSkill: true });
   if (entry.name === "Arcane Evolution") choices.push({ flag: "skill", skillRank: 1, newSkill: true });
-  if (entry.name === "First World Magic") choices.push({ flag: "cantrip", innate: "primal" });
+  if (entry.name === "First World Magic") choices.push({ flag: "cantrip", innate: "primal", label: "Primal innate cantrip" });
   if (entry.name === "Additional Lore") choices.push({ flag: "additionalLore", lore: true });
   return choices;
 }
@@ -304,7 +304,7 @@ function normalizeRoadmap(input) {
       .map(([key, value]) => [key, clean(value, 150)]));
     output[level] = {
       slots, skills: list(row.skills, 5, 80),
-      bonusSkills: list(row.bonusSkills, 6, 80), features,
+      bonusSkills: list(row.bonusSkills, 6, 80), languages: list(row.languages, 20, 80).map(languageKey), features,
       waivers: Object.fromEntries(Object.entries(row.waivers ?? {}).slice(0, 160)
         .filter(([key, value]) => /^[A-Za-z0-9_:/-]{1,125}$/.test(key) && typeof value?.entry === "string")
         .map(([key, value]) => [key, { entry: clean(value.entry, 150), note: clean(value.note, 500) }])),
@@ -324,5 +324,5 @@ function planStep(c, level) {
 }
 
 function blankPlanStep() {
-  return { slots: {}, skills: [], bonusSkills: [], features: {}, waivers: {}, extraGrants: [], extras: [], note: "" };
+  return { slots: {}, skills: [], bonusSkills: [], languages: [], features: {}, waivers: {}, extraGrants: [], extras: [], note: "" };
 }

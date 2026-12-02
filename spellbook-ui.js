@@ -45,7 +45,8 @@ function knownSpellList(c, source, rows, pool) {
         spellControl(source.id, "learned-level", "", Array.from({length: row.gained}, (_, i) => i + 1)
           .filter((level) => level >= Math.max(1, row.rank * 2 - 1, source.gained ?? 1)).map((level) => [level, `Level ${level}`]), "Unassigned")
           .replace('data-spell-field="learned-level"', `data-spell-field="learned-level" data-key="${key}"`)) : "";
-      const label = [signature ? "Signature" : "", row.override ? "GM exception" : "",
+      const label = [signature ? "Signature" : "", source.id === "class:sorcerer" && row.offList ? "Bloodline gift" : "",
+        row.override ? "GM exception" : "",
         row.historyUnassigned ? "Imported · level unassigned" : `Level ${row.gained}`].filter(Boolean).join(" · ");
       return catalogCard(entry, history + signatureButton + use + edits, `<span class="rule-level">${label}</span>`);
     }).join("")}</div></div>`).join("") : '<p class="muted">No spells recorded for this entry.</p>'}</section>`;
@@ -116,11 +117,10 @@ function castingSettings(c, source) {
   const regular = !["focus", "ritual", "innate"].includes(source.kind);
   const fields = [
     manual && !legacy ? field("Entry name", spellText(source.id, "label", state.label)) : "",
-    source.draconic ? field("Dragon exemplar", spellText(source.id, "exemplar", state.exemplar)) : "",
     source.summoner ? field("Eidolon", spellText(source.id, "eidolon", state.eidolon)) : "",
     (manual && !legacy && source.kind !== "innate") || source.kind === "archetype" && !source.modeFixed ? field("Casting type",
       spellControl(source.id, "mode", state.mode, Object.entries(spellModeLabels).filter(([mode]) => castingModes.includes(mode)), "Automatic")) : "",
-    source.kind !== "ritual" && !source.traditionFixed ? field(source.draconic ? "Dragon exemplar tradition" : source.summoner ? "Eidolon tradition" : "Tradition", spellControl(source.id, "tradition", state.tradition,
+    source.kind !== "ritual" && !source.traditionFixed && !source.draconic ? field(source.summoner ? "Eidolon tradition" : "Tradition", spellControl(source.id, "tradition", state.tradition,
       valuesOf(magicTraditions), source.tradition ? `Automatic · ${source.tradition}` : "Choose tradition")) : "",
     source.kind !== "ritual" && !source.castingLocked ? field("Casting attribute", spellControl(source.id, "key", state.key, attributeOptions, `Automatic · ${ATTRIBUTES[source.key]}`)) : "",
     source.kind !== "ritual" && !source.castingLocked ? field("Spell proficiency override", spellControl(source.id, "rank", state.rank ?? "", rankOptions, `Automatic · ${RANKS[source.proficiency]}`)) : "",
@@ -148,12 +148,11 @@ function spellSourceCard(c, stats, source, known, focus) {
     ${spellAction("refocus", `Refocus · recover ${focus.recovery}`, id, `${focus.remaining >= focus.max ? "disabled" : ""}`)}
     ${field("Pool maximum override", spellNumber(id, "focus-max", c.casting.focus[c.level]?.max, 0, 3, true))}</div>` : "";
   return card(escapeHTML(source.label), `${summary}${source.requirement ? `<p class="muted">${escapeHTML(source.requirement)}</p>` : ""}
+    ${source.draconic ? '<button type="button" data-plan="level" data-level="1">Edit dragon exemplar in Progression</button>' : ""}
     ${source.summoner ? '<p class="muted">Summoner Dedication grants Manifest Eidolon and bars tandem actions such as Act Together.</p>' : ""}
     ${source.dragon ? `<p class="muted">Initial Eidolon Ability grants the dragon’s ${source.legacySummoner ? "Breath Weapon" : "Dragon Breath"}.</p>` : ""}
     ${font}${focusControls}
-    ${casting && !source.tradition ? `<p class="muted">${source.draconic
-      ? "Choose your dragon exemplar’s tradition in Entry settings to add its bloodline gifts and filter the spell list."
-      : "Choose a tradition in Entry settings to filter its spell list."}</p>` : ""}
+    ${casting && !source.tradition && !source.draconic ? '<p class="muted">Choose a tradition in Entry settings to filter its spell list.</p>' : ""}
     ${casting ? `<div class="spell-slots">${source.mode === "prepared" ? preparedSlots(source, known, day)
       : pooledSlots(c, source, known, day)}</div>` : ""}
     ${source.castingLocked ? "" : knownSpellList(c, source, known, focus) + removedSpellList(c, source, known)}
@@ -179,8 +178,10 @@ function spellLevelChecklistBody(changes) {
       ${granted.length ? `<p>Granted automatically · ${escapeHTML([...new Set(granted)].join(", "))}</p>` : ""}
       ${picked.length ? `<p>Recorded this level · ${escapeHTML([...new Set(picked)].join(", "))}</p>` : ""}
       ${choices.some(({ gained, missing, history }) => gained || missing || history) ? `<ul>${choices.filter(({ gained, missing, history }) => gained || missing || history)
-        .map(({ label, target, gained, missing, recorded, history }) => `<li><strong>${escapeHTML(label)}</strong>${gained ? ` · ${gained} new ${gained === 1 ? "choice" : "choices"}` : ""}
-          · ${recorded} of ${target} recorded${choiceStatus(missing, history)}</li>`).join("")}</ul>` : ""}
+        .map(({ label, target, gained, missing, recorded, history, repertoire }) => `<li><strong>${escapeHTML(label)}</strong>${repertoire
+          ? ` · ${repertoire.total} total (${target} to choose + 1 bloodline gift${repertoire.gifts.length ? ` · ${escapeHTML(repertoire.gifts.join(", "))}` : " pending"})`
+          : gained ? ` · ${gained} new ${gained === 1 ? "choice" : "choices"}` : ""}
+          · ${recorded} of ${target} ${repertoire ? "choices " : ""}recorded${choiceStatus(missing, history)}</li>`).join("")}</ul>` : ""}
       ${choices.some(({ key, missing }) => missing && !key.startsWith("signature"))
         ? `<div class="spell-tools">${spellAction("browse", "Add spell", source.id)}</div>` : ""}</section>`;
   }).join("")}</div>`;

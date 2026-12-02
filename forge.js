@@ -130,6 +130,7 @@ function forgeTransfer(c) {
     name: labelName(c), level: c.level, key: c.classKey, freeArchetype: c.campaign.freeArchetype,
     value: stats.values, hp: stats.hp, tempHP: c.tempHP, xp: c.xp, hero: c.hero, skills, lore,
     records, notes: notes.filter((note) => note?.trim()).join("\n\n"),
+    languages: languagesAt(c).filter((key) => !ancestryEntry(c)?.profile?.languages?.includes(key)),
     spellcasting: magic.entries, focus: magic.focus,
   };
 }
@@ -222,7 +223,7 @@ async function createForgeActor(plan) {
     name: plan.name, type: "character", items,
     system: {
       abilities: Object.fromEntries(Object.entries(plan.value).map(([key, mod]) => [key, { mod }])),
-      details: { level: { value: plan.level }, keyability: { value: plan.key }, xp: { value: plan.xp },
+      details: { level: { value: plan.level }, keyability: { value: plan.key }, xp: { value: plan.xp }, languages: { value: plan.languages },
         biography: { campaignNotes: plan.notes.split("\n\n").filter(Boolean).map((note) => `<p>${escape(note).replaceAll("\n", "<br>")}</p>`).join("") } },
       attributes: { hp: { value: plan.hp, temp: plan.tempHP } },
       resources: { heroPoints: { value: plan.hero }, focus: { value: plan.focus } }, skills: plan.skills,

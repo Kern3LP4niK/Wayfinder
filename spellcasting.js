@@ -139,10 +139,18 @@ function sorcererBloodline(c) {
   return c.className === "Sorcerer" && automaticEntriesAt(c, 1).find((entry) => entry.tags?.includes("sorcerer-bloodline"));
 }
 
+function draconicTradition(c) {
+  return spellcastingState(c, "class:sorcerer").tradition || c.casting.tradition;
+}
+
+function draconicGiftLine(bloodline, tradition) {
+  return bloodline.description?.split("\n").find((line) =>
+    line.toLowerCase().startsWith(`• ${tradition}—tradition ${tradition};`));
+}
+
 function draconicBloodlineSkills(c) {
   if (sorcererBloodline(c)?.name !== "Bloodline: Draconic") return [];
-  const tradition = spellcastingState(c, "class:sorcerer").tradition || c.casting.tradition;
-  const skill = { arcane: "Arcana", divine: "Religion", occult: "Occultism", primal: "Nature" }[tradition];
+  const skill = traditionSkill[draconicTradition(c)];
   return ["Intimidation", ...(skill ? [skill] : [])];
 }
 
@@ -366,9 +374,7 @@ function addFeatureSpells(c, rows, abilities) {
       grant("class:sorcerer", match[2], Math.max(1, rank * 2 - 1), rank);
     }
     if (bloodline?.name === "Bloodline: Draconic") {
-      const tradition = spellcastingState(c, "class:sorcerer").tradition || c.casting.tradition;
-      const line = bloodline.description?.split("\n").find((text) =>
-        text.toLowerCase().startsWith(`• ${tradition}—tradition ${tradition};`));
+      const line = draconicGiftLine(bloodline, draconicTradition(c));
       if (line) for (const match of (line.split("Sorcerous Gifts")[1] ?? "").matchAll(/(\d+)(?:st|nd|rd|th):\s*([^;]+)/gi)) {
         const rank = Number(match[1]);
         grant("class:sorcerer", match[2], rank * 2 - 1, rank);
@@ -469,14 +475,14 @@ function spellPlanChoices(c, source, rows) {
   }) : [];
   const distinctSpells = (list) => new Set(list.map((row) => `${row.id}@${row.rank}`));
   const choices = [];
-  function add(key, label, target, eligible, { perLevel = false, signature = false } = {}) {
+  function add(key, label, target, eligible, { perLevel = false, signature = false, repertoire = null } = {}) {
     if (!target) return;
     const recorded = distinctSpells(valid.filter((row) => (signature || !row.automatic || row.planned)
       && (!perLevel || row.gained === c.level) && eligible(row)));
     const remaining = Math.max(0, target - recorded.size);
     const candidates = signature ? 0 : distinctSpells(historical.filter((row) => eligible(row) && !recorded.has(`${row.id}@${row.rank}`))).size;
     const history = Math.min(remaining, candidates);
-    choices.push({ key, label, target, perLevel, recorded: Math.min(target, recorded.size), missing: remaining - history, history });
+    choices.push({ key, label, target, perLevel, recorded: Math.min(target, recorded.size), missing: remaining - history, history, repertoire });
   }
   const byRank = (rank) => (row) => row.rank === rank;
   const label = (rank) => rank ? `Rank ${rank} spells` : "Cantrips";
@@ -495,8 +501,13 @@ function spellPlanChoices(c, source, rows) {
   if (rankedRepertoireClasses.has(id)) {
     for (const rank of spellRanks) {
       // Sorcerous gifts already occupy one repertoire place at each of these ranks.
-      const target = rank === 10 ? slots[rank] && 2 : Math.max(0, slots[rank] - (id === "class:sorcerer" ? 1 : 0));
-      add(`spell:${rank}`, label(rank), target, (row) => row.rank === rank && !row.offList);
+      const gift = id === "class:sorcerer" && rank < 10 && slots[rank] > 0;
+      const target = rank === 10 ? slots[rank] && 2 : Math.max(0, slots[rank] - Number(gift));
+      const repertoire = gift ? {
+        total: slots[rank],
+        gifts: [...new Set(rows.filter((row) => row.rank === rank && row.offList).map((row) => row.entry.name))],
+      } : null;
+      add(`spell:${rank}`, label(rank), target, (row) => row.rank === rank && !row.offList, { repertoire });
     }
   } else {
     if (id !== "archetype:psychic") add("spell:0", label(0), slots[0], byRank(0));
@@ -632,7 +643,7 @@ function reviewCasting(c) {
       }
     }
     const ordinary = !["focus", "ritual"].includes(source.kind);
-    if (ordinary && !source.tradition) add(source.draconic ? "Choose your dragon exemplar’s tradition in Spells."
+    if (ordinary && !source.tradition) add(source.draconic ? "Choose your dragon exemplar’s tradition in Progression at level 1."
       : `${source.label}: choose a tradition.`, source.draconic ? 1 : c.level, "incomplete");
     if (source.id === "special:font" && !c.casting.font) add("Choose your cleric’s divine font.", 1, "incomplete");
     for (const item of rows.filter((row) => !row.automatic)) {

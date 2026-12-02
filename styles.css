@@ -346,6 +346,8 @@ footer { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.45rem; color:
 .slot-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
 .slot-header > div { display: flex; flex-wrap: wrap; gap: .35rem; }
 .slot .rule-card { margin-top: .6rem; }
+.attached-feat-choices { margin-top: .65rem; }
+.attached-feat-choices fieldset { margin-bottom: 0; }
 .level-notes { margin-top: 1rem; }
 .library-filters { margin: .85rem 0; }
 .library-count { color: var(--muted); margin: .7rem 0; font-size: .875rem; }

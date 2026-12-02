@@ -335,6 +335,7 @@ function validateBuild(c) {
   const profile = characterClass(c);
   if (profile.skillChoices?.length > 1 && !profile.skillChoices.includes(c.classSkill)) add(1, "Choose your starting class skill.");
   const starting = startingSkillChoices(c);
+  const languages = languagePlan(c);
   const skillHistory = foundrySkillHistory(c);
   function skillChoices(level, remaining, candidates, openMessage, subject) {
     const history = level <= (c.foundry?.level ?? 0) ? Math.min(remaining, candidates) : 0;
@@ -352,6 +353,10 @@ function validateBuild(c) {
   const dedicationTraining = multiclassSkillPlan(c, activeAbilities(c));
   for (let level = 1; level <= c.level; level++) {
     const step = c.roadmap[level] ?? blankPlanStep();
+    const language = languages.rows.get(level);
+    if (language.history) add(level, `Confirm the learning level for ${language.history === 1 ? "an imported language" : `${language.history} imported languages`}.`, "history");
+    if (language.missing) add(level, `Choose ${language.missing} additional ${language.missing === 1 ? "language" : "languages"}.`);
+    for (const reason of language.invalid) add(level, reason, "error");
     if (MILESTONES.includes(level) && new Set(c.milestoneBoosts[level].filter(Boolean)).size < 4) {
       add(level, "Choose four different attribute boosts.");
     }
@@ -402,7 +407,7 @@ function validateBuild(c) {
         add(level, `Choose ${spec.label ?? "the option"} granted by ${entry.name}.`);
         continue;
       }
-      if ((spec.subclass || spec.deity) && !featureOptions(spec).some(({ id }) => id === step.features[key])) {
+      if ((spec.subclass || spec.deity || spec.innate) && !featureOptions(spec).some(({ id }) => id === step.features[key])) {
         add(level, `${entry.name} — the recorded ${spec.label} is unavailable for this choice.`, "error");
       }
       if (spec.newSkill || spec.trainedSkill) {

@@ -170,6 +170,8 @@ function overview(c, stats) {
       ${field("Conditions", textField("conditions", c.conditions, "e.g. Frightened 1", 200))}`)}
     </div>
     ${card("Attributes", attributeTiles(stats), '<button type="button" data-view="build">Edit boosts</button>')}
+    ${card("Languages", `<p>${escapeHTML(languagesAt(c).map(languageLabel).join(", ") || "No languages recorded.")}</p>`,
+      '<button type="button" data-plan="level" data-level="1">Starting languages</button>')}
     ${card("Strikes", c.strikes.length ? `<p class="muted">Enter the attack attribute, rank, and net adjustment for each Strike. Damage is recorded as written.</p>
       ${c.strikes.map((row, i) => strikeRow(c, stats, row, i)).join("")}` : '<p class="muted">Add a weapon or unarmed Strike to see its attack bonuses.</p>', action("add-strike", "Add Strike"))}
     ${learnedAbilities(stats.abilities)}
@@ -387,7 +389,10 @@ function updateControl(control) {
   if (path.startsWith("skillEntries.")) c.skillEntries[keys[1]] ??= { rank: null, adjustment: 0 };
   if (path.startsWith("rankOverrides.") || path.startsWith("skillEntries.") && keys[2] === "rank") value = value === "" ? null : Number(value);
   if (path === "ancestryFreeCount" || /^(strikes|lore)\.\d+\.rank$/.test(path)) value = Number(value);
-  if (keys[0] === "roadmap") planStep(c, Number(keys[1]));
+  if (keys[0] === "roadmap") {
+    planStep(c, Number(keys[1]));
+    if (keys[2] === "languages") value = languageKey(value);
+  }
   if (Object.values(identityFields).includes(path)) {
     setIdentityChoice(c, path, value);
     return;
@@ -414,6 +419,12 @@ byId("screen").addEventListener("change", ({ target }) => {
   if (handlePlannerField(target, "change")) return;
   const path = target.dataset.path;
   if (!path) return;
+  if (path.includes(".languages.")) {
+    updateControl(target);
+    save();
+    if (document.activeElement === target) render({ focusPath: path });
+    return;
+  }
   if (target.matches("select, [type=checkbox]") || path === "level") {
     updateControl(target);
     save();

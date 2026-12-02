@@ -28,6 +28,8 @@ The browser saves the roster and roadmap automatically. **Export** saves a chara
 
 The selected level’s **checklist** shows maximum HP, proficiency increases, automatic features, open build choices, and spellcasting changes together. It includes separate milestone boosts for either edition of Summoner Dedication. The level outline previews open choices and spell slot changes across the build.
 
+Record starting languages under **Progression → Level 1 → Languages**. Ancestry languages are filled in automatically. Additional choices appear at level 1 and when a later boost raises your Intelligence modifier. **Sheet** lists the languages known at the selected level.
+
 Forge import uses explicit feat slots, supported choices, attribute boosts, casting entries, and spell records. It shows current skill ranks at the export’s level. **History to confirm** flags earlier choices with matching Forge records and undocumented acquisition levels. Use **Place imported spells** to reach the **Level learned** control and **Review starting skills** to record initial skill training. **Review** highlights differences between imported and calculated spell-slot maxima. Inventory is copied as text, and supported innate cantrips have their own entry. The export is read locally.
 
 ## Spellcasting
@@ -36,7 +38,9 @@ Open **Spells** at the level you want to plan. Wayfinder calculates the base spe
 
 The selected level’s **spellcasting checklist** in **Progression** and **Spells** shows slot gains and losses, spell grants, and outstanding repertoire, spellbook, and signature spell choices for supported progressions. **Review** links to the spells that still need to be recorded.
 
-For the Draconic bloodline, record the dragon exemplar and choose its tradition in **Entry settings** to add the tradition-specific trained skill and sorcerous gifts. The Summoner archetype has its own eidolon and tradition settings. Wayfinder uses Arcane for the bundled Secrets of Magic Cunning Dragon and Marauding Dragon eidolons. Basic Summoner Spellcasting unlocks that archetype's separate repertoire and slots.
+For the Draconic bloodline, record the dragon exemplar and its tradition in **Progression → Level 1**. The tradition determines a trained skill and some of the bloodline's gifts. At level 1, Shield counts toward the Sorcerer's five repertoire cantrips and Fear counts toward the three rank 1 repertoire spells. The cantrip picker for First World Magic is beside the ancestry feat in Progression and adds a separate innate spell.
+
+The Summoner archetype has its own eidolon and tradition settings. Wayfinder uses Arcane for the bundled Secrets of Magic Cunning Dragon and Marauding Dragon eidolons. Basic Summoner Spellcasting unlocks that archetype's separate repertoire and slots.
 
 Summoner Dedication defaults to the [Impossible Magic Remaster](https://2e.aonprd.com/Archetypes.aspx?ID=389) for new picks. Its Basic Summoner Spellcasting starts at level 4 and uses regular archetype slots. The [Secrets of Magic Legacy edition](https://2e.aonprd.com/Archetypes.aspx?ID=96&NoRedirect=1) starts at level 6 and uses bounded slots. The **Edition** filter shows either version. Imported feats use their recorded edition. At the dedication’s level, **Switch to Remaster** or **Switch to Legacy** updates matching Summoner feats and retains their recorded choices. Review flags remaining edition conflicts.
 
