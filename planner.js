@@ -357,13 +357,12 @@ function advancementChecklist(c, stats, automatic, tasks, spellChanges, auditedF
     <section><h3>Automatic gains</h3><ul>${gains.map((gain) => `<li>${escapeHTML(gain)}</li>`).join("")}</ul></section>
     ${tasks.length ? `<section><h3>Build choices</h3><ul>${tasks.map(({ label, chosen, missing, history, key }) => `<li><strong>${escapeHTML(label)}</strong>
       ${chosen.length ? ` · ${escapeHTML(chosen.join(", "))}` : ""}${featStatus.has(key) ? ` · ${featStatus.get(key)}` : choiceStatus(missing, history)}</li>`).join("")}</ul>
-      ${tasks.some(({ history }) => history) ? `<p class="muted">Forge records the skill ranks at level ${c.foundry.level}. Confirm when you gained them to complete the history.</p>
-      ${level === 1 ? '<button type="button" data-view="skills">Review starting skills</button>' : ""}` : ""}</section>` : ""}
+      ${tasks.some(({ history }) => history) ? `<p class="muted">Forge records these choices at level ${c.foundry.level}. Confirm when you gained them to complete the history.</p>
+      ${tasks.some(({ label, history }) => label === "Starting skill training" && history) ? '<button type="button" data-view="skills">Review starting skills</button>' : ""}` : ""}</section>` : ""}
     ${spellChanges.length ? `<section><div class="slot-header"><h3>Spellcasting</h3><button type="button" data-view="spells">Plan spells</button></div>
       ${spellLevelChecklistBody(spellChanges)}${spellHistory ? spellHistoryLink(c) : ""}</section>` : ""}
     ${imported ? `<section><div class="slot-header"><h3>Forge snapshot</h3><button type="button" data-view="review">Review import</button></div>
-      <p>Current Forge skill ranks apply from level ${level}. Record earlier skill increases and learning levels as you confirm them.</p>
-      ${c.foundry.languages.length ? `<p>Additional languages · ${escapeHTML(c.foundry.languages.join(", "))}</p>` : ""}</section>` : ""}
+      <p>Current Forge skill ranks apply from level ${level}. Record earlier skill increases and learning levels as you confirm them.</p></section>` : ""}
     </div>`);
 }
 
@@ -697,7 +696,9 @@ function handlePlannerClick(button) {
       view = button.dataset.nextView === "spells" ? "spells" : "roadmap";
       save();
       render();
-      (view === "spells" ? byId("navigation").querySelector('[data-view="spells"]') : byId("screen").querySelector('[aria-current="step"]'))?.focus();
+      const focus = button.dataset.focusTarget && byId(button.dataset.focusTarget);
+      const defaultFocus = view === "spells" ? byId("navigation").querySelector('[data-view="spells"]') : byId("screen").querySelector('[aria-current="step"]');
+      (focus || defaultFocus)?.focus();
       return;
     }
     case "choose":

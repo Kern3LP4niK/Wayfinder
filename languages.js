@@ -28,9 +28,9 @@ function languagePlan(c) {
     rows.set(level, { count, stored, chosen, invalid, missing: count - chosen.length, history: 0 });
   }
   const snapshot = c.foundry;
+  const imported = [...new Set((snapshot?.languages ?? []).map(languageKey).filter((key) => key && !automatic.includes(key)))];
   const recordedAtImport = [...rows].filter(([level]) => level <= snapshot?.level).flatMap(([, row]) => row.chosen);
-  const knownAtImport = new Set([...automatic, ...recordedAtImport]);
-  const unplaced = [...new Set((snapshot?.languages ?? []).map(languageKey).filter((key) => key && !knownAtImport.has(key)))];
+  const unplaced = imported.filter((key) => !recordedAtImport.includes(key));
   let undocumented = unplaced.length;
   for (const [level, row] of rows) {
     if (level > (snapshot?.level ?? 0) || !undocumented) break;
@@ -38,7 +38,7 @@ function languagePlan(c) {
     row.missing -= row.history;
     undocumented -= row.history;
   }
-  return { automatic, suggestions, rows, unplaced };
+  return { automatic, suggestions, rows, imported, unplaced };
 }
 
 function languagesAt(c, plan = languagePlan(c)) {
@@ -50,14 +50,18 @@ function languagesAt(c, plan = languagePlan(c)) {
 function languageFields(c, plan) {
   const { level } = c;
   const { count, stored, missing, history } = plan.rows.get(level);
-  if (level !== 1 && !count && !stored.some(Boolean)) return "";
+  const importLevel = c.foundry?.level;
+  const imported = level === importLevel ? plan.imported : level === 1 || history ? plan.unplaced : [];
+  if (level !== 1 && !count && !stored.some(Boolean) && !imported.length) return "";
   const before = new Set(languagesAt({ ...c, level: level - 1 }, plan));
   const options = [...new Set([...plan.suggestions, ...plan.unplaced])].filter((key) => !before.has(key)).sort();
   const listId = `language-options-${level}`;
-  return `<fieldset><legend>Languages</legend>
+  return `<fieldset id="language-choices" tabindex="-1"><legend>Languages</legend>
     ${level === 1 && plan.automatic.length ? `<p class="muted">Granted by ancestry · ${escapeHTML(plan.automatic.map(languageLabel).join(", "))}</p>` : ""}
+    ${imported.length ? `<p><strong>Imported from Foundry at level ${importLevel}</strong> · ${escapeHTML(imported.map(languageLabel).join(", "))}</p>` : ""}
+    ${imported.length && plan.unplaced.length ? `<p class="muted">Confirm when you learned each imported language to place it in Progression.</p>
+      ${level > 1 && plan.rows.get(1).history ? '<button type="button" data-plan="level" data-level="1" data-focus-target="language-choices">Level 1 language choices</button>' : ""}` : ""}
     ${count ? `<p class="muted">${count} language ${count === 1 ? "choice" : "choices"}${choiceStatus(missing, history)}. Choose from the suggestions or enter a language your character has access to.</p>` : ""}
-    ${history ? `<p class="muted">Forge records ${escapeHTML(plan.unplaced.map(languageLabel).join(", "))}. Assign each imported language to the level you learned it.</p>` : ""}
     <datalist id="${listId}">${options.map((key) => `<option value="${escapeHTML(languageLabel(key))}"></option>`).join("")}</datalist>
     <div class="fields">${Array.from({ length: Math.max(count, stored.length) }, (_, index) =>
       field(`Language ${index + 1}`, `<input type="text" data-path="roadmap.${level}.languages.${index}" list="${listId}"

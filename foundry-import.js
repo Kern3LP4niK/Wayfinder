@@ -218,6 +218,8 @@ function importFoundryCharacter(actor) {
   const features = items.filter(({ type }) => type === "feat").map((item) => ({ item, entry: foundryCatalogItem(item), slot: foundryFeatSlot(item) }));
   const gear = items.filter(({ type }) => ["armor", "backpack", "consumable", "equipment", "treasure", "weapon"].includes(type));
   const lore = items.filter(({ type }) => type === "lore").map((item) => ({ name: item.name, rank: background?.profile?.lore?.includes(item.name) ? 1 : 0 }));
+  const languageList = system.details?.languages?.value;
+  const languages = Array.isArray(languageList) ? languageList : system.traits?.languages?.value;
   const skills = Object.fromEntries(Object.entries(system.skills ?? {}).flatMap(([key, value]) => {
     const name = skillName(key);
     return name && Number.isInteger(value?.rank) && value.rank > 0 ? [[name, value.rank]] : [];
@@ -238,7 +240,7 @@ function importFoundryCharacter(actor) {
     hero: system.resources?.heroPoints?.value, lore,
     armorCategory: worn?.system?.category, armorItem: worn?.system?.acBonus, dexCap: worn?.system?.dexCap,
     equipment: gear.map((item) => `${integer(item.system?.quantity ?? 1, 0, 999999)} × ${item.name}`).join("\n"),
-    foundry: { level, skills, languages: system.details?.languages?.value, slots: {}, notes: [] },
+    foundry: { level, skills, languages, slots: {}, notes: [] },
   };
   for (const item of items.filter(({ type }) => type === "lore")) {
     if (item.name.length <= 84 && Number.isInteger(item.system?.proficient?.value)) raw.foundry.skills[`Lore: ${item.name}`] = item.system.proficient.value;
