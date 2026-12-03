@@ -21,7 +21,7 @@ function importReview(c) {
   ];
   const firstLanguageChoice = [...languages.rows].find(([, row]) => row.history)?.[0];
   const languageButton = firstLanguageChoice ? `<button type="button" data-plan="level" data-level="${firstLanguageChoice}"
-    data-focus-target="language-choices">Open language choices</button>` : "";
+    data-import-review-section="languages" data-focus-target="language-choices">Open language choices</button>` : "";
 
   const sources = spellcastingSources(preview);
   const sourceById = new Map(sources.map((source) => [source.id, source]));
@@ -40,23 +40,23 @@ function importReview(c) {
     return [entry.name, title, rank ? `Rank ${rank}` : "Cantrip", status];
   });
   const spellButton = spellRows.length ? `<button type="button" data-plan="level" data-next-view="spells"
-    data-level="${level}">Open level ${level} spells</button>` : "";
+    data-import-review-section="spells" data-level="${level}">Open level ${level} spells</button>` : "";
 
   const skillRows = foundrySkillComparison(c).map(({ name, rank, planned }) =>
     [name, RANKS[rank], RANKS[planned], rank === planned ? "Matches plan" : rank > planned ? "History to confirm" : "Plan is higher"]);
   const skillButtons = skillRows.length ? `<div class="plan-actions">
-    ${skillRows.some((row) => row[3] === "History to confirm") ? '<button type="button" data-view="roadmap">Open skill progression</button>' : ""}
-    <button type="button" data-plan="level" data-next-view="skills" data-level="${level}">Open level ${level} skills</button>
+    ${skillRows.some((row) => row[3] === "History to confirm") ? '<button type="button" data-view="roadmap" data-import-review-section="skills">Open skill progression</button>' : ""}
+    <button type="button" data-plan="level" data-next-view="skills" data-import-review-section="skills" data-level="${level}">Open level ${level} skills</button>
   </div>` : "";
   const warnings = foundryReview(preview).filter(({ type }) => type === "review");
   return `${card("Review Foundry import", `
     <p>Exported at level ${level}. Confirm learning and training levels as you reconstruct the build.</p>
     <label class="checkline">${checkbox("preferences.importReview", openImportReview)} Open this review after Foundry imports</label>`,
-    '<button type="button" data-view="roadmap">Skip for now</button>', "import-review-header")}
-    ${card("Languages", importReviewTable(["Language", "Acquired"], languageRows, "No languages recorded."), languageButton)}
+    '<button type="button" data-view="roadmap" data-end-import-review>Skip for now</button>', "import-review-header")}
+    ${card("Languages", importReviewTable(["Language", "Acquired"], languageRows, "No languages recorded."), languageButton, "import-review-languages")}
     ${card("Spells", (snapshot.spells ? "" : '<p class="muted">Spells in the plan at the export level.</p>')
-      + importReviewTable(["Spell", "Casting entry", "Rank", "Learned"], spellRows, "No matched spells recorded."), spellButton)}
-    ${card("Skill ranks", importReviewTable(["Skill", "Foundry", "Plan", "Status"], skillRows, "No trained skills in the export."), skillButtons)}
+      + importReviewTable(["Spell", "Casting entry", "Rank", "Learned"], spellRows, "No matched spells recorded."), spellButton, "import-review-spells")}
+    ${card("Skill ranks", importReviewTable(["Skill", "Foundry", "Plan", "Status"], skillRows, "No trained skills in the export."), skillButtons, "import-review-skills")}
     ${warnings.length ? card("Other import checks", `<ul class="review-list">${warnings.map(({ message }) =>
       `<li>${escapeHTML(message)}</li>`).join("")}</ul>`) : ""}`;
 }
