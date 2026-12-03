@@ -10,7 +10,11 @@ function normalizeFoundrySnapshot(raw) {
   const slots = Object.fromEntries(Object.entries(raw.slots ?? {}).slice(0, 45)
     .filter(([id, counts]) => spellKeyPattern.test(id) && Array.isArray(counts))
     .map(([id, counts]) => [id, spellRanks.map((rank) => integer(counts[rank], 0, 20))]));
-  return { level: raw.level, skills, slots, languages: strings(raw.languages, 30), notes: strings(raw.notes, 100) };
+  const spells = Array.isArray(raw.spells) ? raw.spells.slice(0, 1000).filter((row) =>
+    row && typeof row.source === "string" && spellKeyPattern.test(row.source) && typeof row.key === "string"
+    && typeof row.id === "string" && catalogById.get(row.id)?.kind === "spell")
+    .map(({ source, key, id, rank }) => ({ source, key: key.slice(0, 150), id, rank: integer(rank, 0, 10) })) : null;
+  return { level: raw.level, skills, slots, spells, languages: strings(raw.languages, 30), notes: strings(raw.notes, 100) };
 }
 
 const foundryPackIds = new Map(Object.entries(catalog.compendiums ?? {}).map(([id, pack]) => [pack, id]));
@@ -135,7 +139,9 @@ function importFoundryCasting(c, items, snapshot) {
       if (firstWorld.length === 1 && cantrips.length === 1 && content.length === 1) {
         const { entry, gained } = firstWorld[0];
         const choice = catalogChoiceSpecs(entry).find((spec) => spec.innate);
-        planStep(c, gained).features[featureChoiceKey(entry, choice)] = cantrips[0].id;
+        const id = cantrips[0].id;
+        planStep(c, gained).features[featureChoiceKey(entry, choice)] = id;
+        snapshot.spells.push({ source: "special:first-world-magic", id, key: `grant:${id}`, rank: 0 });
         content.forEach((spell) => handled.add(spell));
         continue;
       }
@@ -173,6 +179,7 @@ function importFoundryCasting(c, items, snapshot) {
     const signature = location.signature === true;
     if (!known || signature) state.spells.push({ id: entry.id, key, rank, gained: known?.gained ?? c.level,
       historyUnassigned: !known, signatures: signature ? [{ level: c.level, value: true }] : [] });
+    snapshot.spells.push({ source: sourceId, id: entry.id, key, rank });
     mapping?.spellKeys.set(item._id, key);
   }
 
@@ -240,7 +247,7 @@ function importFoundryCharacter(actor) {
     hero: system.resources?.heroPoints?.value, lore,
     armorCategory: worn?.system?.category, armorItem: worn?.system?.acBonus, dexCap: worn?.system?.dexCap,
     equipment: gear.map((item) => `${integer(item.system?.quantity ?? 1, 0, 999999)} × ${item.name}`).join("\n"),
-    foundry: { level, skills, languages, slots: {}, notes: [] },
+    foundry: { level, skills, languages, spells: [], slots: {}, notes: [] },
   };
   for (const item of items.filter(({ type }) => type === "lore")) {
     if (item.name.length <= 84 && Number.isInteger(item.system?.proficient?.value)) raw.foundry.skills[`Lore: ${item.name}`] = item.system.proficient.value;
@@ -274,16 +281,22 @@ function importFoundryCharacter(actor) {
   return normalizeCharacter(c);
 }
 
-function foundrySkillHistory(c) {
+function foundrySkillComparison(c) {
   const snapshot = c.foundry;
-  const history = { training: [], ranks: 0 };
-  if (!snapshot) return history;
+  if (!snapshot) return [];
   const plan = { ...c, level: snapshot.level, foundry: null };
   const trained = skillGrants(plan);
   const abilities = activeAbilities(plan);
   const multiclass = multiclassSkillPlan(plan, abilities);
-  for (const [name, rank] of Object.entries(snapshot.skills)) {
+  return Object.entries(snapshot.skills).map(([name, rank]) => {
     const planned = plan.skillEntries[name]?.rank ?? activeSkillIncreases(plan, skillBaseRank(plan, name, trained), name, abilities, multiclass);
+    return { name, rank, planned };
+  });
+}
+
+function foundrySkillHistory(c) {
+  const history = { training: [], ranks: 0 };
+  for (const { name, rank, planned } of foundrySkillComparison(c)) {
     if (rank <= planned) continue;
     if (planned === 0 && skillKeys.includes(name)) history.training.push(name);
     history.ranks += rank - planned;

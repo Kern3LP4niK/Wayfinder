@@ -255,6 +255,7 @@ function review(c) {
       : levelLink(issue.level)}
       <span class="review-label ${issue.type}">${label[issue.type]}</span><span>${escapeHTML(issue.message)}</span></li>`).join("")}</ul>` : ""}`,
     `<div class="plan-actions"><button type="button" data-plan="audit-range">${auditAllLevels ? `Audit through level ${c.level}` : "Audit all 20 levels"}</button>
+      ${c.foundry ? '<button type="button" data-view="import-review">Review Foundry import</button>' : ""}
       <button type="button" data-view="roadmap">Open progression</button></div>`)}
     ${approved.length ? card("GM exceptions", `<ul class="review-list">${approved.map((row) => `<li>${levelLink(row.level)}
       <span><strong>${escapeHTML(row.subject)}</strong>${row.reason ? ` · ${escapeHTML(row.reason)}` : ""}
@@ -361,7 +362,7 @@ function advancementChecklist(c, stats, automatic, tasks, spellChanges, auditedF
       ${tasks.some(({ label, history }) => label === "Starting skill training" && history) ? '<button type="button" data-view="skills">Review starting skills</button>' : ""}` : ""}</section>` : ""}
     ${spellChanges.length ? `<section><div class="slot-header"><h3>Spellcasting</h3><button type="button" data-view="spells">Plan spells</button></div>
       ${spellLevelChecklistBody(spellChanges)}${spellHistory ? spellHistoryLink(c) : ""}</section>` : ""}
-    ${imported ? `<section><div class="slot-header"><h3>Forge snapshot</h3><button type="button" data-view="review">Review import</button></div>
+    ${imported ? `<section><div class="slot-header"><h3>Forge snapshot</h3><button type="button" data-view="import-review">Review import</button></div>
       <p>Current Forge skill ranks apply from level ${level}. Record earlier skill increases and learning levels as you confirm them.</p></section>` : ""}
     </div>`);
 }
@@ -693,11 +694,13 @@ function handlePlannerClick(button) {
       return;
     case "level": {
       c.level = integer(button.dataset.level, 1, 20);
-      view = button.dataset.nextView === "spells" ? "spells" : "roadmap";
+      const next = button.dataset.nextView;
+      view = ["skills", "spells"].includes(next) ? next : "roadmap";
       save();
       render();
       const focus = button.dataset.focusTarget && byId(button.dataset.focusTarget);
-      const defaultFocus = view === "spells" ? byId("navigation").querySelector('[data-view="spells"]') : byId("screen").querySelector('[aria-current="step"]');
+      const defaultFocus = view === "roadmap" ? byId("screen").querySelector('[aria-current="step"]')
+        : byId("navigation").querySelector(`[data-view="${view}"]`);
       (focus || defaultFocus)?.focus();
       return;
     }

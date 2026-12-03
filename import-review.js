@@ -1,0 +1,62 @@
+"use strict";
+
+function importReviewTable(headings, rows, emptyText) {
+  if (!rows.length) return `<p class="muted">${escapeHTML(emptyText)}</p>`;
+  return `<div class="table-wrap"><table><thead><tr>${headings.map((name) => `<th scope="col">${escapeHTML(name)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(([name, ...values]) => `<tr><th scope="row">${escapeHTML(name)}</th>
+      ${values.map((value) => `<td>${escapeHTML(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+}
+
+function importReview(c) {
+  const snapshot = c.foundry;
+  const { level } = snapshot;
+  const preview = { ...c, level };
+  const languages = languagePlan(c);
+  const languageRows = [
+    ...languages.automatic.map((key) => [languageLabel(key), "Granted by ancestry"]),
+    ...languages.imported.map((key) => {
+      const placed = [...languages.rows].find(([at, row]) => at <= level && row.chosen.includes(key));
+      return [languageLabel(key), placed ? `Level ${placed[0]}` : "Learning level unconfirmed"];
+    }),
+  ];
+  const firstLanguageChoice = [...languages.rows].find(([, row]) => row.history)?.[0];
+  const languageButton = firstLanguageChoice ? `<button type="button" data-plan="level" data-level="${firstLanguageChoice}"
+    data-focus-target="language-choices">Open language choices</button>` : "";
+
+  const sources = spellcastingSources(preview);
+  const sourceById = new Map(sources.map((source) => [source.id, source]));
+  const known = effectiveSpellRecords(preview, sources);
+  const spells = snapshot.spells ?? [...known].flatMap(([source, rows]) => rows
+    .filter(({ key }) => !key.startsWith("shared:")).map((row) => ({ ...row, source })));
+  const spellRows = spells.map(({ source, id, key, rank }) => {
+    const entry = catalogById.get(id);
+    const recorded = c.casting.entries[source]?.spells.find((row) => row.key === key)
+      ?? known.get(source)?.find((row) => row.id === id && row.rank === rank);
+    let status = "Check casting entry";
+    if (recorded?.historyUnassigned) status = "Learning level unconfirmed";
+    else if (recorded?.removed && recorded.removed <= level) status = `Removed at level ${recorded.removed}`;
+    else if (recorded) status = `Level ${recorded.gained}`;
+    const title = sourceById.get(source)?.label || c.casting.entries[source]?.label || "Source unavailable";
+    return [entry.name, title, rank ? `Rank ${rank}` : "Cantrip", status];
+  });
+  const spellButton = spellRows.length ? `<button type="button" data-plan="level" data-next-view="spells"
+    data-level="${level}">Open level ${level} spells</button>` : "";
+
+  const skillRows = foundrySkillComparison(c).map(({ name, rank, planned }) =>
+    [name, RANKS[rank], RANKS[planned], rank === planned ? "Matches plan" : rank > planned ? "History to confirm" : "Plan is higher"]);
+  const skillButtons = skillRows.length ? `<div class="plan-actions">
+    ${skillRows.some((row) => row[3] === "History to confirm") ? '<button type="button" data-view="roadmap">Open skill progression</button>' : ""}
+    <button type="button" data-plan="level" data-next-view="skills" data-level="${level}">Open level ${level} skills</button>
+  </div>` : "";
+  const warnings = foundryReview(preview).filter(({ type }) => type === "review");
+  return `${card("Review Foundry import", `
+    <p>Exported at level ${level}. Confirm learning and training levels as you reconstruct the build.</p>
+    <label class="checkline">${checkbox("preferences.importReview", openImportReview)} Open this review after Foundry imports</label>`,
+    '<button type="button" data-view="roadmap">Skip for now</button>', "import-review-header")}
+    ${card("Languages", importReviewTable(["Language", "Acquired"], languageRows, "No languages recorded."), languageButton)}
+    ${card("Spells", (snapshot.spells ? "" : '<p class="muted">Spells in the plan at the export level.</p>')
+      + importReviewTable(["Spell", "Casting entry", "Rank", "Learned"], spellRows, "No matched spells recorded."), spellButton)}
+    ${card("Skill ranks", importReviewTable(["Skill", "Foundry", "Plan", "Status"], skillRows, "No trained skills in the export."), skillButtons)}
+    ${warnings.length ? card("Other import checks", `<ul class="review-list">${warnings.map(({ message }) =>
+      `<li>${escapeHTML(message)}</li>`).join("")}</ul>`) : ""}`;
+}

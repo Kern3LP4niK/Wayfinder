@@ -34,6 +34,8 @@ Record starting languages under **Progression → Level 1 → Languages**. Ances
 
 Forge import uses explicit feat slots, supported choices, attribute boosts, casting entries, and spell records. It shows current skill ranks at the export’s level. **History to confirm** flags earlier choices with matching Forge records and undocumented acquisition levels. Use **Place imported spells** to reach the **Level learned** control and **Review starting skills** to record initial skill training. **Review** highlights differences between imported and calculated spell-slot maxima. Inventory is copied as text, and supported innate cantrips have their own entry. The export is read locally.
 
+Foundry imports open **Review Foundry import** after adding the character to the roster. It lists languages, spells, and skill ranks at the export’s level. Follow the links to record any learning or training levels you know. Choose **Skip for now** to continue to Progression, or clear **Open this review after Foundry imports** to skip it automatically in this browser. Reopen the import review from **Review** at any time.
+
 ## Spellcasting
 
 Open **Spells** at the level you want to plan. Wayfinder calculates the base spell slots for Bard, Cleric, Druid, Witch, Wizard, Sorcerer, Oracle, Psychic, Animist, and the bundled Secrets of Magic Magus and Summoner. It creates separate entries for spellcasting archetypes, Wizard curriculum, Cleric divine font, Magus studious spells, and Animist apparitions. Select the associated feature in the roadmap first, then choose the tradition or font if the build leaves it open.

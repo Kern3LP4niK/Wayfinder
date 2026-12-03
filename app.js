@@ -29,6 +29,8 @@ let activeId = "";
 let view = "roadmap";
 let storageFailed = false;
 let loadFailed = false;
+let openImportReview = true;
+try { openImportReview = localStorage.getItem("wayfinder.import-review") !== "off"; } catch {}
 
 function loadRoster(value) {
   const saved = JSON.parse(value);
@@ -117,10 +119,11 @@ function render({ focusPath } = {}) {
   const stats = sheetStats(c);
   renderChrome();
   for (const tab of byId("navigation").querySelectorAll("[data-view]")) {
-    if (tab.dataset.view === view) tab.setAttribute("aria-current", "page");
+    if (tab.dataset.view === (view === "import-review" ? "review" : view)) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
   }
-  byId("screen").innerHTML = { sheet: overview, build, roadmap, review, tree: buildTree, skills, spells: spellbook, library, journal, forge: forgeView }[view](c, stats);
+  byId("screen").innerHTML = { sheet: overview, build, roadmap, review, "import-review": importReview,
+    tree: buildTree, skills, spells: spellbook, library, journal, forge: forgeView }[view](c, stats);
   const progression = byId("screen").querySelector(".progression-levels");
   const currentLevel = progression?.querySelector('[aria-current="step"]');
   if (currentLevel) {
@@ -419,6 +422,11 @@ byId("screen").addEventListener("change", ({ target }) => {
   if (handlePlannerField(target, "change")) return;
   const path = target.dataset.path;
   if (!path) return;
+  if (path === "preferences.importReview") {
+    openImportReview = target.checked;
+    try { localStorage.setItem("wayfinder.import-review", openImportReview ? "on" : "off"); } catch {}
+    return;
+  }
   if (path === "tree.group") {
     treeGroup = target.value === "type" ? "type" : "level";
     render({ focusPath: path });
@@ -457,10 +465,16 @@ byId("screen").addEventListener("submit", (event) => {
 
 function activate(c, destination = view) {
   activeId = c.id;
-  view = destination;
+  view = destination === "import-review" && !c.foundry ? "roadmap" : destination;
   libraryPick = null;
   save();
   render();
+}
+
+function focusImportReview() {
+  const heading = byId("screen").querySelector(".import-review-header h2");
+  heading?.setAttribute("tabindex", "-1");
+  heading?.focus();
 }
 
 function exportCharacter() {
@@ -486,7 +500,8 @@ byId("import-file").addEventListener("change", async ({ target }) => {
     const c = fromFoundry ? importFoundryCharacter(parsed) : normalizeCharacter(parsed.character);
     c.id = makeId();
     roster.push(c);
-    activate(c, "roadmap");
+    activate(c, fromFoundry && openImportReview ? "import-review" : "roadmap");
+    if (view === "import-review") focusImportReview();
   } catch (error) {
     alert(error instanceof SyntaxError ? "This file does not contain valid JSON." : error.message);
   }
@@ -509,7 +524,8 @@ document.addEventListener("click", ({ target }) => {
     libraryPick = null;
     view = button.dataset.view;
     render();
-    byId("navigation").querySelector(`[data-view="${view}"]`).focus({ preventScroll: true });
+    if (view === "import-review") focusImportReview();
+    else byId("navigation").querySelector(`[data-view="${view}"]`)?.focus({ preventScroll: true });
     return;
   }
   if (button.dataset.character) {
