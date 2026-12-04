@@ -5,24 +5,34 @@ function freeImportSlots(level, kind, label, count, values = []) {
     .filter(({ index }) => !values[index]);
 }
 
-function matchImportPlacements(candidates) {
-  const assigned = new Map();
-  function place(candidate, seen) {
+function matchImportPlacements(candidates, order = "lowest") {
+  const byLevel = (a, b) => order === "highest" ? b.level - a.level : a.level - b.level;
+  const choicesBySlot = new Map();
+  for (const candidate of [...candidates].sort((a, b) => a.options.length - b.options.length)) {
     for (const slot of candidate.options) {
-      if (seen.has(slot.id)) continue;
-      seen.add(slot.id);
-      const other = assigned.get(slot.id);
-      if (!other || place(other.candidate, seen)) {
-        assigned.set(slot.id, { candidate, slot });
+      if (!choicesBySlot.has(slot.id)) choicesBySlot.set(slot.id, { slot, candidates: [] });
+      choicesBySlot.get(slot.id).candidates.push(candidate);
+    }
+  }
+  const assigned = new Map();
+  function place(slot, seen) {
+    const { candidates: eligible } = choicesBySlot.get(slot.id);
+    const ordered = [...eligible].sort((a, b) => Number(assigned.has(a.id)) - Number(assigned.has(b.id)));
+    for (const candidate of ordered) {
+      if (seen.has(candidate.id)) continue;
+      seen.add(candidate.id);
+      const other = assigned.get(candidate.id);
+      if (!other || place(other.slot, seen)) {
+        assigned.set(candidate.id, { candidate, slot });
         return true;
       }
     }
     return false;
   }
-  for (const candidate of [...candidates].sort((a, b) => a.options.length - b.options.length)) {
-    place(candidate, new Set());
+  for (const { slot } of [...choicesBySlot.values()].sort((a, b) => byLevel(a.slot, b.slot))) {
+    place(slot, new Set());
   }
-  return [...assigned.values()].sort((a, b) => a.slot.level - b.slot.level || a.candidate.name.localeCompare(b.candidate.name));
+  return [...assigned.values()].sort((a, b) => byLevel(a.slot, b.slot) || a.candidate.name.localeCompare(b.candidate.name));
 }
 
 function importLanguageCandidates(c) {
@@ -165,5 +175,5 @@ function importFeatCandidates(c) {
 function importPlacementSuggestions(c) {
   const dismissed = new Set(c.foundry.dismissedPlacements);
   const candidates = [...importLanguageCandidates(c), ...importSkillCandidates(c), ...importSpellCandidates(c), ...importFeatCandidates(c)];
-  return matchImportPlacements(candidates.filter(({ id, options }) => options.length && !dismissed.has(id)));
+  return matchImportPlacements(candidates.filter(({ id, options }) => options.length && !dismissed.has(id)), c.foundry.placementOrder);
 }

@@ -16,7 +16,8 @@ function normalizeFoundrySnapshot(raw) {
     .map(({ source, key, id, rank }) => ({ source, key: key.slice(0, 150), id, rank: integer(rank, 0, 10) })) : null;
   const unplacedFeats = [...new Set(strings(raw.unplacedFeats, 1000).filter((id) => catalogById.get(id)?.kind === "feat"))];
   return { level: raw.level, skills, slots, spells, languages: strings(raw.languages, 30), notes: strings(raw.notes, 100),
-    unplacedFeats, dismissedPlacements: strings(raw.dismissedPlacements, 1000) };
+    unplacedFeats, dismissedPlacements: strings(raw.dismissedPlacements, 1000),
+    placementOrder: raw.placementOrder === "highest" ? "highest" : "lowest" };
 }
 
 const foundryPackIds = new Map(Object.entries(catalog.compendiums ?? {}).map(([id, pack]) => [pack, id]));

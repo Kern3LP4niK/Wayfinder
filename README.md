@@ -36,7 +36,7 @@ Forge import uses explicit feat slots, supported choices, attribute boosts, cast
 
 Foundry imports open **Review Foundry import** after adding the character to the roster. It lists languages, spells, and skill ranks at the export’s level. Follow the links to record any learning or training levels you know. **Return to import review** takes you back to the same section after an edit or a refresh in the same tab. Choose **Skip for now** to close the review, or clear **Open this review after Foundry imports** to skip it automatically in this browser. Reopen the import review from **Progression**, **Spells**, **Skills**, or **Review**.
 
-**Suggested placements** compares unplaced imported languages, supported spells, skill ranks, and catalog feats with open choices up to the export level. Each suggestion shows the proposed level and any other eligible levels. **Accept** records that placement. **Discard** hides the suggestion and keeps the original imported data available for manual review.
+**Suggested placements** compares unplaced imported languages, supported spells, skill ranks, and catalog feats with open choices up to the export level. Each suggestion shows the proposed level and any other eligible levels. Choose **Lowest level first** or **Highest level first**, then use **Rematch remaining** to refresh the open proposals. **Accept** records one placement. **Discard** hides the suggestion and keeps the original imported data available for manual review.
 
 ## Spellcasting
 

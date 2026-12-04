@@ -500,6 +500,15 @@ function focusImportReview() {
   heading?.focus();
 }
 
+function showImportMatchResult(c, message) {
+  setImportReviewSection(c.id, "matches");
+  render();
+  const status = byId("import-placement-status");
+  status.hidden = false;
+  status.textContent = message;
+  focusImportReview();
+}
+
 function exportCharacter() {
   const c = character();
   const contents = JSON.stringify({ format: FORMAT, version: 1, character: c }, null, 2);
@@ -564,6 +573,9 @@ document.addEventListener("click", ({ target }) => {
   const c = character();
   let focusPath;
   switch (command) {
+    case "rematch-import":
+      if (view === "import-review" && c.foundry) showImportMatchResult(c, "Updated suggestions for the remaining choices.");
+      return;
     case "accept-import-match":
     case "discard-import-match": {
       if (view !== "import-review" || !c.foundry) return;
@@ -574,13 +586,8 @@ document.addEventListener("click", ({ target }) => {
       const accept = command === "accept-import-match";
       if (accept) candidate.apply(c, slot);
       else c.foundry.dismissedPlacements.push(candidate.id);
-      setImportReviewSection(c.id, "matches");
       save();
-      render();
-      const status = byId("import-placement-status");
-      status.hidden = false;
-      status.textContent = accept ? `Recorded ${candidate.name} at level ${slot.level}.` : `Discarded the suggestion for ${candidate.name}.`;
-      focusImportReview();
+      showImportMatchResult(c, accept ? `Recorded ${candidate.name} at level ${slot.level}.` : `Discarded the suggestion for ${candidate.name}.`);
       return;
     }
     case "new": {

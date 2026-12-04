@@ -12,8 +12,11 @@ function importPlacementReview(c) {
   const buttons = (candidate, slot) => ["Accept", "Discard"].map((label) =>
     `<button type="button" data-action="${label.toLowerCase()}-import-match" data-match="${escapeHTML(candidate.id)}"
       data-match-slot="${escapeHTML(slot.id)}" aria-label="${label} placement for ${escapeHTML(candidate.name)}">${label}</button>`).join("");
-  const status = '<p id="import-placement-status" role="status" hidden></p>';
-  return card("Suggested placements", status + (suggestions.length ? `<p>These imported choices fit open places in the plan. Review each proposed level before recording it.</p>
+  const controls = `<div class="plan-actions">
+    ${field("Match order", select("foundry.placementOrder", c.foundry.placementOrder, [["lowest", "Lowest level first"], ["highest", "Highest level first"]]))}
+    <button type="button" data-action="rematch-import">Rematch remaining</button>
+  </div><p id="import-placement-status" role="status" hidden></p>`;
+  return card("Suggested placements", controls + (suggestions.length ? `<p>${suggestions.length} ${suggestions.length === 1 ? "proposal" : "proposals"} fit open choices. Review each proposed level before recording it.</p>
     <ul class="review-list">${suggestions.map(({ candidate, slot }) => {
       const levels = [...new Set(candidate.options.map(({ level }) => level))].sort((a, b) => a - b);
       const detail = levels.length === 1 ? "One eligible level" : `Other eligible levels · ${levels.filter((level) => level !== slot.level).join(", ")}`;
