@@ -14,6 +14,10 @@ const rankOptions = RANKS.map((name, value) => [value, name]);
 const themeToggle = byId("theme-toggle");
 if (document.documentElement.dataset.theme === "light") themeToggle.textContent = "Dark mode";
 const rosterToggle = byId("roster-toggle");
+const statsToggle = byId("stats-toggle");
+const statsPanel = byId("stats-panel");
+const statsLevelControl = byId("stats-preview-level");
+const statsLevels = new Map();
 
 function setRosterCollapsed(collapsed) {
   byId("layout").classList.toggle("roster-collapsed", collapsed);
@@ -23,6 +27,17 @@ function setRosterCollapsed(collapsed) {
 }
 
 try { setRosterCollapsed(localStorage.getItem("wayfinder.roster") === "collapsed"); } catch {}
+
+function setStatsOpen(open) {
+  if (!statsPanel) return;
+  byId("layout").classList.toggle("stats-open", open);
+  statsPanel.hidden = !open;
+  statsToggle.setAttribute("aria-expanded", String(open));
+  statsToggle.querySelector(".stats-chevron").textContent = open ? "›" : "‹";
+  byId("stats-toggle-label").textContent = open ? "Close stats" : "Stats";
+}
+
+try { setStatsOpen(localStorage.getItem("wayfinder.stats") === "open"); } catch {}
 
 let roster = [];
 let activeId = "";
@@ -105,9 +120,8 @@ const card = (title, contents, extra = "", cardClass = "") =>
 const action = (name, label, cls = "") => `<button type="button" data-action="${name}" class="${cls}">${label}</button>`;
 const output = (key, value) => `<output data-output="${key}">${value}</output>`;
 
-function renderChrome() {
+function renderChrome(stats = sheetStats(character())) {
   const c = character();
-  const stats = sheetStats(c);
   const description = [displayChoice(c.ancestry, c.customAncestry), heritageEntry(c)?.name || c.heritage.trim(),
     displayChoice(c.className, c.customClass)].filter(Boolean).join(" · ");
   byId("character-header").innerHTML = `
@@ -139,7 +153,8 @@ function render({ focusPath } = {}) {
   const c = character();
   const stats = sheetStats(c);
   if (view === "import-review" && !importReviewSections.has(c.id)) setImportReviewSection(c.id, "header");
-  renderChrome();
+  renderChrome(stats);
+  renderStatsPanel(c, stats);
   for (const tab of byId("navigation").querySelectorAll("[data-view]")) {
     if (tab.dataset.view === (view === "import-review" ? "review" : view)) tab.setAttribute("aria-current", "page");
     else tab.removeAttribute("aria-current");
@@ -161,6 +176,33 @@ function render({ focusPath } = {}) {
     Array.from(byId("screen").querySelectorAll("[data-path]"))
       .find((control) => control.dataset.path === focusPath)?.focus({ preventScroll: true });
   }
+}
+
+function renderStatsPanel(c, editedStats) {
+  if (!statsPanel || statsPanel.hidden) return;
+  const selected = statsLevels.get(c.id);
+  const preview = selected == null || selected === c.level ? c : { ...c, level: selected };
+  const stats = preview === c && editedStats ? editedStats : sheetStats(preview);
+  statsLevelControl.value = selected ?? "follow";
+  byId("stats-level-label").textContent = `Level ${preview.level}`;
+  const readout = byId("stats-readout");
+  const sameCharacter = readout.dataset.character === c.id;
+  const scroll = sameCharacter ? readout.scrollTop : 0;
+  const expanded = new Set(sameCharacter ? [...readout.querySelectorAll("details[open]")].map((row) => row.dataset.statsGroup)
+    : defaultStatsGroups);
+  readout.dataset.character = c.id;
+  readout.innerHTML = previewStatsContent(preview, stats, expanded);
+  readout.scrollTop = scroll;
+}
+
+if (statsLevelControl) {
+  statsLevelControl.innerHTML = '<option value="follow">Follow selected level</option>'
+    + Array.from({ length: 20 }, (_, i) => `<option value="${i + 1}">Level ${i + 1}</option>`).join("");
+  statsLevelControl.addEventListener("change", () => {
+    if (statsLevelControl.value === "follow") statsLevels.delete(activeId);
+    else statsLevels.set(activeId, integer(statsLevelControl.value, 1, 20));
+    renderStatsPanel(character());
+  });
 }
 
 function attributeTiles(stats) {
@@ -229,22 +271,31 @@ function boosts(path, choices, restrictions, fixed = []) {
   }).join("");
 }
 
+function foundationIdentityFields(c, kind) {
+  const choices = (type, data) => valuesOf([...catalogNames(type, Object.keys(data)), "Custom"]);
+  if (kind === "ancestry") {
+    return field("Ancestry", select("ancestry", c.ancestry, choices(kind, ANCESTRIES))) + (c.ancestry === "Custom"
+      ? field("Ancestry name", textField("customAncestry", c.customAncestry))
+        + field("Ancestry HP", numberField("ancestryHP", c.ancestryHP, 1, 40))
+        + field("Base Speed (ft)", numberField("baseSpeed", c.baseSpeed, 0, 200)) : "");
+  }
+  if (kind === "heritage") {
+    const heritages = availableHeritages(c);
+    return heritages.length ? field("Heritage", select("heritageId", c.heritageId, heritages.map((entry) => [entry.id, entry.name]), "Choose a heritage"))
+      : field("Heritage", textField("heritage", c.heritage));
+  }
+  if (kind === "background") {
+    return field("Background", select("background", c.background, choices(kind, BACKGROUNDS)))
+      + (c.background === "Custom" ? field("Background name", textField("customBackground", c.customBackground)) : "");
+  }
+  return field("Class", select("className", c.className, choices(kind, CLASSES), "Choose a class"))
+    + (c.className === "Custom" ? field("Class name", textField("customClass", c.customClass))
+      + field("Class HP per level", numberField("classHP", c.classHP, 1, 30)) : "");
+}
+
 function foundationFields(c) {
-  const choices = (kind, data) => valuesOf([...catalogNames(kind, Object.keys(data)), "Custom"]);
-  const heritages = availableHeritages(c);
-  return `<div class="fields foundation-fields">
-    ${field("Class", select("className", c.className, choices("class", CLASSES), "Choose a class"))}
-    ${field("Ancestry", select("ancestry", c.ancestry, choices("ancestry", ANCESTRIES)))}
-    ${heritages.length ? field("Heritage", select("heritageId", c.heritageId, heritages.map((entry) => [entry.id, entry.name]), "Choose a heritage"))
-      : field("Heritage", textField("heritage", c.heritage))}
-    ${field("Background", select("background", c.background, choices("background", BACKGROUNDS), "Choose a background"))}
-    ${field("Character name", textField("name", c.name, "Name your character"))}
-    ${c.className === "Custom" ? field("Class name", textField("customClass", c.customClass)) + field("Class HP per level", numberField("classHP", c.classHP, 1, 30)) : ""}
-    ${c.ancestry === "Custom" ? field("Ancestry name", textField("customAncestry", c.customAncestry))
-      + field("Ancestry HP", numberField("ancestryHP", c.ancestryHP, 1, 40))
-      + field("Base Speed (ft)", numberField("baseSpeed", c.baseSpeed, 0, 200)) : ""}
-    ${c.background === "Custom" ? field("Background name", textField("customBackground", c.customBackground)) : ""}
-  </div>`;
+  return `<div class="fields foundation-fields">${field("Character name", textField("name", c.name, "Name your character"))}
+    ${foundationOrder().map((kind) => foundationIdentityFields(c, kind)).join("")}</div>`;
 }
 
 function ancestryBoostFields(c) {
@@ -376,6 +427,7 @@ function syncCalculated() {
     bar.max = stats.maxHP;
     bar.value = stats.hp;
   }
+  renderStatsPanel(c, stats);
 }
 
 function setIdentityChoice(c, path, value) {
@@ -436,7 +488,19 @@ byId("screen").addEventListener("input", ({ target }) => {
   updateControl(target);
   save();
   if (["name", "heritage", "customAncestry", "customBackground", "customClass"].includes(path)) renderChrome();
-  else if (target.type === "number") syncCalculated();
+  if (target.type === "number") syncCalculated();
+  else renderStatsPanel(character());
+});
+
+byId("screen").addEventListener("keydown", (event) => {
+  const current = event.target.closest('[data-plan="foundation-tab"]');
+  if (!current || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+  const tabs = [...current.parentElement.querySelectorAll('[role="tab"]')];
+  const index = tabs.indexOf(current);
+  const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1
+    : (index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length;
+  event.preventDefault();
+  tabs[next].click();
 });
 
 byId("screen").addEventListener("change", ({ target }) => {
@@ -447,6 +511,13 @@ byId("screen").addEventListener("change", ({ target }) => {
   if (path === "preferences.importReview") {
     openImportReview = target.checked;
     try { localStorage.setItem("wayfinder.import-review", openImportReview ? "on" : "off"); } catch {}
+    return;
+  }
+  if (path === "preferences.foundationOrder") {
+    classFirst = target.value === "class-first";
+    foundationTab = foundationOrder()[0];
+    try { localStorage.setItem("wayfinder.foundation-order", classFirst ? "class-first" : "ancestry-first"); } catch {}
+    render({ focusPath: path });
     return;
   }
   if (path === "tree.group") {
@@ -593,8 +664,9 @@ document.addEventListener("click", ({ target }) => {
     case "new": {
       const created = newCharacter();
       roster.push(created);
+      foundationTab = foundationOrder()[0];
       activate(created, "roadmap");
-      byId("screen").querySelector('[data-path="className"]').focus({ preventScroll: true });
+      byId("screen").querySelector(".foundation-panel:not([hidden]) [data-path]")?.focus({ preventScroll: true });
       return;
     }
     case "import": byId("import-file").click(); return;
@@ -603,6 +675,13 @@ document.addEventListener("click", ({ target }) => {
       const collapsed = rosterToggle.getAttribute("aria-expanded") === "true";
       setRosterCollapsed(collapsed);
       try { localStorage.setItem("wayfinder.roster", collapsed ? "collapsed" : "expanded"); } catch {}
+      return;
+    }
+    case "stats-toggle": {
+      const open = statsToggle.getAttribute("aria-expanded") !== "true";
+      setStatsOpen(open);
+      if (open) renderStatsPanel(c);
+      try { localStorage.setItem("wayfinder.stats", open ? "open" : "closed"); } catch {}
       return;
     }
     case "theme": {
@@ -616,6 +695,7 @@ document.addEventListener("click", ({ target }) => {
     case "remove-character": {
       if (!confirm(`Remove ${labelName(c)} from this browser?`)) return;
       setImportReviewSection(activeId);
+      statsLevels.delete(activeId);
       roster = roster.filter((item) => item.id !== activeId);
       if (!roster.length) roster.push(newCharacter());
       activate(roster[0], "roadmap");

@@ -4,11 +4,11 @@ Wayfinder is a personal Pathfinder Second Edition character builder and level 1�
 
 Wayfinder starts in dark mode. Use **Light mode** or **Dark mode** in the header to save your preference for this browser.
 
-Use the **Characters** tab along the left edge to collapse or reopen the roster.
+Use the **Characters** tab along the left edge to collapse or reopen the roster. Open **Stats** on the right for independently scrolling attributes, defenses, skills, spells, and other calculated stats. **Preview level** can follow Progression or show any level through 20 while you edit another level.
 
 ## Getting started
 
-1. In **Progression**, choose a class, ancestry, heritage, and background under **Character foundation**. Class selection fills the level outline with the new class’s features, choices, and spellcasting milestones.
+1. In **Progression → Character foundation**, use the **Ancestry**, **Heritage**, **Background**, and **Class** tabs. **Starting order** can put Class first. Class selection fills the level outline with the new class’s features, choices, and spellcasting milestones.
 2. Select level 1 to choose your starting boosts, skill training, class features, and feats. Use **Spells** to fill spellcasting choices and **Skills** to review ranks and Lore.
 3. Select any level in the outline to edit its feats, skill increases, or other choices. Each level shows its automatic gains, open choices, and history to confirm. Use **Add from library** to plan equipment and other abilities.
 4. Use **Sheet** to play or check totals at the selected level. The sheet tracks HP, Hero Points, XP, shield status, conditions, and Strike modifiers.

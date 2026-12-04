@@ -15,6 +15,37 @@ const libraryFilter = { query: "", kind: "", edition: "", gm: false, limit: 30 }
 const dedicationLockHelp = "Normally, you need two additional feats from your current archetype before taking a different dedication. Turn this on if your GM waives that requirement for this campaign. Each feat’s other prerequisites still apply.";
 let libraryPick = null;
 let auditAllLevels = false;
+const foundationLabels = { ancestry: "Ancestry", heritage: "Heritage", background: "Background", class: "Class" };
+let classFirst = false;
+try { classFirst = localStorage.getItem("wayfinder.foundation-order") === "class-first"; } catch {}
+const foundationOrder = () => classFirst ? Object.keys(foundationLabels).reverse() : Object.keys(foundationLabels);
+let foundationTab = foundationOrder()[0];
+
+function foundationTabs(c) {
+  const order = foundationOrder();
+  const values = {
+    ancestry: displayChoice(c.ancestry, c.customAncestry), heritage: heritageEntry(c)?.name || c.heritage,
+    background: displayChoice(c.background, c.customBackground), class: displayChoice(c.className, c.customClass),
+  };
+  const selectedHeritage = heritageEntry(c);
+  const extra = {
+    ancestry: () => `<fieldset><legend>Ancestry boosts</legend>${ancestryBoostFields(c)}</fieldset>`,
+    heritage: () => selectedHeritage ? catalogCard(selectedHeritage) : "",
+    background: () => c.background ? `<fieldset><legend>Background boosts</legend>${backgroundBoostFields(c)}</fieldset>` : "",
+    class: () => c.className ? `<fieldset><legend>Class choices</legend>${classSetupFields(c)}</fieldset>` : "",
+  };
+  return `<div class="fields foundation-controls">
+    ${field("Character name", textField("name", c.name, "Name your character"))}
+    ${field("Starting order", select("preferences.foundationOrder", classFirst ? "class-first" : "ancestry-first",
+      [["ancestry-first", "Ancestry first"], ["class-first", "Class first"]]))}
+    </div>
+    <div class="foundation-tabs" role="tablist" aria-label="Starting choices">${order.map((kind) =>
+      `<button type="button" id="foundation-tab-${kind}" data-plan="foundation-tab" data-tab="${kind}"
+        role="tab" aria-selected="${kind === foundationTab}" tabindex="${kind === foundationTab ? "0" : "-1"}" aria-controls="foundation-${kind}">
+        <strong>${foundationLabels[kind]}</strong>${values[kind] ? `<small>${escapeHTML(values[kind])}</small>` : ""}</button>`).join("")}</div>
+    ${order.map((kind) => `<div class="foundation-panel" id="foundation-${kind}" role="tabpanel" aria-labelledby="foundation-tab-${kind}"${kind === foundationTab ? "" : " hidden"}>
+      ${kind === foundationTab ? `<div class="fields">${foundationIdentityFields(c, kind)}</div>${extra[kind]()}` : ""}</div>`).join("")}`;
+}
 
 function ancestrySlug(c) {
   return ancestryEntry(c)?.path.split("/").at(-1).replace(/\.json$/, "");
@@ -440,10 +471,7 @@ function startingChoices(c, featureChoices) {
     <p class="muted">${chosen.length} of ${required} chosen${granted.size ? ` · Granted ${escapeHTML([...granted].join(", "))}` : ""}</p>
     <div class="starting-skills">${skillKeys.filter((name) => !granted.has(name)).map((name) =>
       `<label class="checkline">${checkbox(`skillTraining.${name}`, chosen.includes(name))} ${name}</label>`).join("")}</div></fieldset>`;
-  return `${c.className ? `<fieldset><legend>Class choices</legend>${classSetupFields(c)}</fieldset>` : ""}
-    ${featureChoices}${draconicExemplarFields(c)}
-    <fieldset><legend>Ancestry boosts</legend>${ancestryBoostFields(c)}</fieldset>
-    ${c.background ? `<fieldset><legend>Background boosts</legend>${backgroundBoostFields(c)}</fieldset>` : ""}
+  return `${featureChoices}${draconicExemplarFields(c)}
     <fieldset><legend>Free attribute boosts</legend><div class="fields">${boosts("freeBoosts", c.freeBoosts, Array(4).fill(attributeKeys))}</div></fieldset>${options}`;
 }
 
@@ -524,8 +552,7 @@ function roadmap(c, stats) {
     ${level < 20 ? `<button type="button" data-plan="level" data-level="${level + 1}">Next level</button>` : ""}
     ${spellChanges.some(({ choices }) => choices.some(({ missing }) => missing)) ? '<button type="button" data-view="spells">Plan spells</button>' : ""}
   </div>`;
-  return `${card("Character foundation", `${foundationFields(c)}
-    ${c.className ? "" : '<p class="muted">Choose a class to see its features, spellcasting, and choices at each level.</p>'}
+  return `${card("Character foundation", `${foundationTabs(c)}
     <div class="campaign-options">
       <label class="checkline">${checkbox("campaign.freeArchetype", c.campaign.freeArchetype)} Free Archetype</label>
       ${c.campaign.freeArchetype ? `<div class="campaign-rule">
@@ -687,6 +714,12 @@ function handlePlannerClick(button) {
   const c = character();
   const { plan, id, slot, kind } = button.dataset;
   switch (plan) {
+    case "foundation-tab":
+      if (!Object.hasOwn(foundationLabels, button.dataset.tab)) return;
+      foundationTab = button.dataset.tab;
+      render();
+      byId(`foundation-tab-${foundationTab}`)?.focus({ preventScroll: true });
+      return;
     case "audit-range":
       auditAllLevels = !auditAllLevels;
       render();
