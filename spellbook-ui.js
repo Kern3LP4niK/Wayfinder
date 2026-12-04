@@ -14,8 +14,8 @@ function spellNumber(source, key, value, min, max, nullable = false, extra = "")
     .replace(`data-path="${key}"`, `data-spell-field="${key}" data-source="${escapeHTML(source)}" ${extra}`);
 }
 
-function spellText(source, key, value) {
-  return textField(key, value, "", 80)
+function spellText(source, key, value, placeholder = "") {
+  return textField(key, value, placeholder, 80)
     .replace(`data-path="${key}"`, `data-spell-field="${key}" data-source="${escapeHTML(source)}"`);
 }
 
@@ -117,10 +117,9 @@ function castingSettings(c, source) {
   const regular = !["focus", "ritual", "innate"].includes(source.kind);
   const fields = [
     manual && !legacy ? field("Entry name", spellText(source.id, "label", state.label)) : "",
-    source.summoner ? field("Eidolon", spellText(source.id, "eidolon", state.eidolon)) : "",
     (manual && !legacy && source.kind !== "innate") || source.kind === "archetype" && !source.modeFixed ? field("Casting type",
       spellControl(source.id, "mode", state.mode, Object.entries(spellModeLabels).filter(([mode]) => castingModes.includes(mode)), "Automatic")) : "",
-    source.kind !== "ritual" && !source.traditionFixed && !source.draconic ? field(source.summoner ? "Eidolon tradition" : "Tradition", spellControl(source.id, "tradition", state.tradition,
+    source.kind !== "ritual" && !source.traditionFixed && !source.draconic && !source.summoner ? field("Tradition", spellControl(source.id, "tradition", state.tradition,
       valuesOf(magicTraditions), source.tradition ? `Automatic · ${source.tradition}` : "Choose tradition")) : "",
     source.kind !== "ritual" && !source.castingLocked ? field("Casting attribute", spellControl(source.id, "key", state.key, attributeOptions, `Automatic · ${ATTRIBUTES[source.key]}`)) : "",
     source.kind !== "ritual" && !source.castingLocked ? field("Spell proficiency override", spellControl(source.id, "rank", state.rank ?? "", rankOptions, `Automatic · ${RANKS[source.proficiency]}`)) : "",
@@ -149,10 +148,11 @@ function spellSourceCard(c, stats, source, known, focus) {
     ${field("Pool maximum override", spellNumber(id, "focus-max", c.casting.focus[c.level]?.max, 0, 3, true))}</div>` : "";
   return card(escapeHTML(source.label), `${summary}${source.requirement ? `<p class="muted">${escapeHTML(source.requirement)}</p>` : ""}
     ${source.draconic ? '<button type="button" data-plan="level" data-level="1" data-focus-target="dragon-exemplar">Edit dragon exemplar in Progression</button>' : ""}
+    ${source.summoner ? `<button type="button" data-plan="level" data-level="${source.gained}" data-focus-target="eidolon-choices">Edit eidolon in Progression</button>` : ""}
     ${source.summoner ? '<p class="muted">Summoner Dedication grants Manifest Eidolon and bars tandem actions such as Act Together.</p>' : ""}
     ${source.dragon ? `<p class="muted">Initial Eidolon Ability grants the dragon’s ${source.legacySummoner ? "Breath Weapon" : "Dragon Breath"}.</p>` : ""}
     ${font}${focusControls}
-    ${casting && !source.tradition && !source.draconic ? '<p class="muted">Choose a tradition in Entry settings to filter its spell list.</p>' : ""}
+    ${casting && !source.tradition && !source.draconic && !source.summoner ? '<p class="muted">Choose a tradition in Entry settings to filter its spell list.</p>' : ""}
     ${casting ? `<div class="spell-slots">${source.mode === "prepared" ? preparedSlots(source, known, day)
       : pooledSlots(c, source, known, day)}</div>` : ""}
     ${source.castingLocked ? "" : knownSpellList(c, source, known, focus) + removedSpellList(c, source, known)}

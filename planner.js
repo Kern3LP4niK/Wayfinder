@@ -286,12 +286,12 @@ function review(c) {
   approved.sort((a, b) => a.level - b.level);
   const counts = ["error", "incomplete", "review", "history"].map((type) => issues.filter((issue) => issue.type === type).length);
   const label = { error: "Fix", incomplete: "Finish", review: "Verify", history: "History to confirm" };
-  const levelLink = (level) => `<button type="button" data-plan="level" data-level="${level}">Level ${level}</button>`;
+  const levelLink = (level, focus) => `<button type="button" data-plan="level" data-level="${level}"${focus ? ` data-focus-target="${escapeHTML(focus)}"` : ""}>Level ${level}</button>`;
   return `${card(`Build review through level ${level}`, `
     <p class="review-summary">${counts.some(Boolean) ? `${counts[0]} rules issues · ${counts[1]} incomplete · ${counts[2]} need manual review${counts[3] ? ` · ${counts[3]} history ${counts[3] === 1 ? "note" : "notes"}` : ""}` : "All supported checks pass."}</p>
     ${issues.length ? `<ul class="review-list">${issues.map((issue) => `<li>${issue.spells
       ? `<button type="button" data-plan="level" data-level="${issue.level}" data-next-view="spells">Level ${issue.level} spells</button>`
-      : levelLink(issue.level)}
+      : levelLink(issue.level, issue.focusTarget)}
       <span class="review-label ${issue.type}">${label[issue.type]}</span><span>${escapeHTML(issue.message)}</span></li>`).join("")}</ul>` : ""}`,
     `<div class="plan-actions"><button type="button" data-plan="audit-range">${auditAllLevels ? `Audit through level ${c.level}` : "Audit all 20 levels"}</button>
       ${c.foundry ? '<button type="button" data-view="import-review">Review Foundry import</button>' : ""}
@@ -368,8 +368,8 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
       [entry && (grant.kind === "feat" ? catalogById.get(grant.value)?.name : grant.value)], 1, 0, `grant:${grant.id}`);
   }
   if (summoner?.gained === level) {
-    add("Eidolon", [summoner.state.eidolon]);
-    if (summoner.dragon) add("Dragon eidolon tradition", [summoner.tradition]);
+    add("Eidolon", [summoner.state.eidolon], 1, 0, "eidolon-choices");
+    if (summoner.dragon) add("Dragon eidolon tradition", [summoner.tradition], 1, 0, "eidolon-choices");
   }
   for (const { entry, gained, choices } of dedicationTraining.values()) {
     if (gained === level) add(`${entry.name} skill choices`, choices.map(({ chosen }) => chosen), choices.length);
@@ -430,13 +430,25 @@ function progressionLevels(c, skillHistory, dedicationTraining, languages) {
   });
 }
 
-function levelChoiceSummary({ outstanding, open, history }) {
+function levelChoiceSummary({ level, outstanding, open, history }) {
   if (!outstanding.length) return '<p class="muted">All tracked choices for this level are recorded.</p>';
   const labels = [open ? `${open} ${open === 1 ? "choice" : "choices"} open` : "", history ? `History to confirm (${history})` : ""];
   return `<details class="rule-card level-choice-summary">
     <summary><strong>${labels.filter(Boolean).join(" · ")}</strong></summary>
-    <div class="rule-body"><ul>${outstanding.map(({ label, missing, history }) =>
-      `<li>${escapeHTML(label)}${choiceStatus(missing, history)}</li>`).join("")}</ul></div></details>`;
+    <div class="rule-body"><ul>${outstanding.map(({ label, missing, history, key }) =>
+      `<li>${escapeHTML(label)}${choiceStatus(missing, history)}
+        ${key === "eidolon-choices" ? `<button type="button" data-plan="level" data-level="${level}" data-focus-target="eidolon-choices">Edit eidolon</button>` : ""}</li>`).join("")}</ul></div></details>`;
+}
+
+function eidolonChoiceFields(source) {
+  const { id, state } = source;
+  return `<fieldset id="eidolon-choices" tabindex="-1"><legend>Eidolon</legend>
+    <div class="fields">
+      ${field("Eidolon type", spellText(id, "eidolon", state.eidolon, source.legacySummoner ? "e.g. Cunning Dragon" : "e.g. Dragon"))}
+      ${source.traditionFixed ? `<p>Tradition · ${escapeHTML(source.tradition)}</p>`
+        : field("Eidolon tradition", spellControl(id, "tradition", state.tradition, valuesOf(magicTraditions),
+          source.tradition ? `Automatic · ${source.tradition}` : "Choose tradition"))}
+    </div></fieldset>`;
 }
 
 function progressionLadder(c, levels) {
@@ -562,6 +574,8 @@ function roadmap(c, stats) {
   const slots = featSlots(c, level);
   const slotted = new Set(slots.map(({ id }) => step.slots[id]).filter(Boolean));
   const displayedFeatChoices = new Set();
+  const eidolonFields = summoner?.gained === level ? eidolonChoiceFields(summoner) : "";
+  let eidolonAttached = false;
   const featRows = slots.map((slot) => {
     const id = step.slots[slot.id];
     const entry = catalogById.get(id);
@@ -570,11 +584,13 @@ function roadmap(c, stats) {
       !displayedFeatChoices.has(row.id) && (row.id === id || !slotted.has(row.id))) : [];
     const attached = related.length ? featureChoiceFields(c, related, step, level, featFindings, `Choices from ${entry.name}`) : "";
     related.forEach((row) => displayedFeatChoices.add(row.id));
+    const eidolon = !eidolonAttached && eidolonFields && related.some(isSummonerDedication) ? eidolonFields : "";
+    if (eidolon) eidolonAttached = true;
     const markup = `<div class="slot"><div class="slot-header"><strong>${slot.label}</strong>
       <div><button type="button" data-plan="choose" data-slot="${slot.id}" data-kind="${slot.kind}" aria-label="${entry ? "Change" : "Choose"} ${slot.label.toLowerCase()}">${entry ? "Change" : "Choose"}</button>
       ${isSummonerDedication(entry) ? `<button type="button" class="ghost" data-plan="switch-summoner" data-slot="${slot.id}">Switch to ${editionLabel(!entry.remaster)}</button>` : ""}
       ${id ? `<button type="button" class="ghost" data-plan="clear-slot" data-slot="${slot.id}" aria-label="Clear ${slot.label.toLowerCase()}">Clear</button>` : ""}</div></div>
-      ${rule}${attached ? `<div class="attached-feat-choices">${attached}</div>` : ""}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
+      ${rule}${attached || eidolon ? `<div class="attached-feat-choices">${attached}${eidolon}</div>` : ""}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
     return { kind: slot.kind, markup };
   });
   const featureChoices = level === 1 ? "" : featureChoiceFields(c,
@@ -614,7 +630,7 @@ function roadmap(c, stats) {
         <div class="fields">${boosts(`eidolonBoosts.${level}`, c.eidolonBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
       ${level === 1 ? "" : featureChoices + plannedTraining(c, level, step) + languageFields(c, languages)
         + plannedSkills(c, level, step) + featRows.map(({ markup }) => markup).join("") + manualGrants}
-      ${dedicationTrainingFields(level, dedicationTraining)}
+      ${eidolonAttached ? "" : eidolonFields}${dedicationTrainingFields(level, dedicationTraining)}
       ${historical.map((key) => `<div class="slot"><div class="slot-header"><strong>Previous slot</strong>
         <button type="button" class="ghost" data-plan="clear-slot" data-slot="${key}">Clear</button></div>
         <p class="muted">${escapeHTML(catalogById.get(step.slots[key])?.name ?? "Unavailable entry")}</p></div>`).join("")}

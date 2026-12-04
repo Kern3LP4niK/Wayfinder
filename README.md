@@ -46,7 +46,7 @@ The selected level’s **spellcasting checklist** in **Progression** and **Spell
 
 For the Draconic bloodline, record the dragon exemplar and its tradition in **Progression → Level 1**. The tradition determines a trained skill and some of the bloodline's gifts. At level 1, Shield counts toward the Sorcerer's five repertoire cantrips and Fear counts toward the three rank 1 repertoire spells. The cantrip picker for First World Magic is beside the ancestry feat in Progression and adds a separate innate spell.
 
-The Summoner archetype has its own eidolon and tradition settings. Wayfinder uses Arcane for the bundled Secrets of Magic Cunning Dragon and Marauding Dragon eidolons. Basic Summoner Spellcasting unlocks that archetype's separate repertoire and slots.
+Record the eidolon type and tradition beside **Summoner Dedication** at the level you took it in **Progression**. Wayfinder uses Arcane for the bundled Secrets of Magic Cunning Dragon and Marauding Dragon eidolons. Basic Summoner Spellcasting unlocks that archetype's separate repertoire and slots.
 
 Summoner Dedication defaults to the [current Impossible Magic version](https://2e.aonprd.com/Archetypes.aspx?ID=389) for new picks. Its Basic Summoner Spellcasting starts at level 4 and uses regular archetype slots. The [Secrets of Magic Legacy edition](https://2e.aonprd.com/Archetypes.aspx?ID=96&NoRedirect=1) starts at level 6 and uses bounded slots. The **Edition** filter shows either version. Imported feats use their recorded edition. At the dedication’s level, **Switch to Current** or **Switch to Legacy** updates matching Summoner feats and retains their recorded choices. Review flags remaining edition conflicts.
 

@@ -360,8 +360,10 @@ function validateBuild(c) {
     if (MILESTONES.includes(level) && new Set(c.milestoneBoosts[level].filter(Boolean)).size < 4) {
       add(level, "Choose four different attribute boosts.");
     }
-    if (summoner?.gained === level && !summoner.state.eidolon) add(level, "Record your eidolon in Spells.");
-    if (summoner?.gained === level && summoner.dragon && !summoner.tradition) add(level, "Choose your dragon eidolon’s tradition in Spells.");
+    if (summoner?.gained === level && (!summoner.state.eidolon || summoner.dragon && !summoner.tradition)) {
+      const message = summoner.state.eidolon ? "Choose your dragon eidolon’s tradition." : "Record your eidolon type under Summoner Dedication.";
+      issues.push({ level, type: "incomplete", message, focusTarget: "eidolon-choices" });
+    }
     if (summoner && level >= summoner.gained && MILESTONES.includes(level)
         && new Set(c.eidolonBoosts[level].filter(Boolean)).size < 4) add(level, "Choose four different eidolon boosts.");
     for (const { entry, gained, choices, warnings } of dedicationTraining.values()) {
