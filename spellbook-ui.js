@@ -137,7 +137,7 @@ function spellSourceCard(c, stats, source, known, focus) {
   const day = source.state.days[c.level] ?? { prepared: [], expended: [], used: [], collection: [] };
   const casting = !source.castingLocked && !["focus", "ritual", "innate"].includes(source.kind);
   const attack = (stats.values[source.key] ?? 0) + proficiency(c.level, source.proficiency) + (c.saveAdjustments.spell ?? 0);
-  const summary = id === "ritual" ? "" : `<p class="muted">${escapeHTML([source.draconic ? source.state.exemplar : source.summoner ? source.state.eidolon : "",
+  const summary = id === "ritual" ? "" : `<p class="muted">${escapeHTML([source.draconic ? source.state.exemplar : source.eidolon?.name,
     source.summoner ? editionLabel(!source.legacySummoner) : "",
     source.castingLocked ? "Summoner Dedication" : spellModeLabels[source.mode], source.tradition,
     source.castingLocked ? "" : `${signed(attack)} spell attack · DC ${10 + attack}`].filter(Boolean).join(" · "))}</p>`;
@@ -150,7 +150,7 @@ function spellSourceCard(c, stats, source, known, focus) {
     ${source.draconic ? '<button type="button" data-plan="level" data-level="1" data-focus-target="dragon-exemplar">Edit dragon exemplar in Progression</button>' : ""}
     ${source.summoner ? `<button type="button" data-plan="level" data-level="${source.gained}" data-focus-target="eidolon-choices">Edit eidolon in Progression</button>` : ""}
     ${source.summoner ? '<p class="muted">Summoner Dedication grants Manifest Eidolon and bars tandem actions such as Act Together.</p>' : ""}
-    ${source.dragon ? `<p class="muted">Initial Eidolon Ability grants the dragon’s ${source.legacySummoner ? "Breath Weapon" : "Dragon Breath"}.</p>` : ""}
+    ${source.eidolon?.dragon ? `<p class="muted">Initial Eidolon Ability grants the dragon’s ${source.legacySummoner ? "Breath Weapon" : "Dragon Breath"}.</p>` : ""}
     ${font}${focusControls}
     ${casting && !source.tradition && !source.draconic && !source.summoner ? '<p class="muted">Choose a tradition in Entry settings to filter its spell list.</p>' : ""}
     ${casting ? `<div class="spell-slots">${source.mode === "prepared" ? preparedSlots(source, known, day)

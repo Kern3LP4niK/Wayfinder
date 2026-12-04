@@ -368,8 +368,10 @@ function levelAdvancementChoices(c, level, entries, summoner, skillHistory, dedi
       [entry && (grant.kind === "feat" ? catalogById.get(grant.value)?.name : grant.value)], 1, 0, `grant:${grant.id}`);
   }
   if (summoner?.gained === level) {
-    add("Eidolon", [summoner.state.eidolon], 1, 0, "eidolon-choices");
-    if (summoner.dragon) add("Dragon eidolon tradition", [summoner.tradition], 1, 0, "eidolon-choices");
+    add("Eidolon", [summoner.eidolon?.name], 1, 0, "eidolon-choices");
+    if (summoner.eidolon && !summoner.traditionFixed) {
+      add("Dragon eidolon tradition", [summoner.tradition], 1, 0, "eidolon-choices");
+    }
   }
   for (const { entry, gained, choices } of dedicationTraining.values()) {
     if (gained === level) add(`${entry.name} skill choices`, choices.map(({ chosen }) => chosen), choices.length);
@@ -441,14 +443,20 @@ function levelChoiceSummary({ level, outstanding, open, history }) {
 }
 
 function eidolonChoiceFields(source) {
-  const { id, state } = source;
+  const { id, state, eidolon, legacySummoner, tradition, traditionFixed } = source;
+  const options = eidolonTypes.filter((type) => legacySummoner ? type.legacy : type.current)
+    .map(({ name }) => [name, name]);
+  const rulesUrl = eidolon?.url ?? (legacySummoner ? `${eidolonRulesUrl}?Remaster=0` : eidolonRulesUrl);
+  const traditions = magicTraditions.map((key) => [key, key[0].toUpperCase() + key.slice(1)]);
   return `<fieldset id="eidolon-choices" tabindex="-1"><legend>Eidolon</legend>
     <div class="fields">
-      ${field("Eidolon type", spellText(id, "eidolon", state.eidolon, source.legacySummoner ? "e.g. Cunning Dragon" : "e.g. Dragon"))}
-      ${source.traditionFixed ? `<p>Tradition · ${escapeHTML(source.tradition)}</p>`
-        : field("Eidolon tradition", spellControl(id, "tradition", state.tradition, valuesOf(magicTraditions),
-          source.tradition ? `Automatic · ${source.tradition}` : "Choose tradition"))}
-    </div></fieldset>`;
+      ${field("Eidolon type", spellControl(id, "eidolon", eidolon?.name ?? "", options, "Choose an eidolon"))}
+      ${eidolon && !traditionFixed ? field("Eidolon tradition", spellControl(id, "tradition", tradition, traditions, "Choose tradition")) : ""}
+    </div>
+    ${!eidolon && state.eidolon ? `<p class="muted">Previously recorded as ${escapeHTML(state.eidolon)}. Choose an eidolon for this edition.</p>` : ""}
+    ${traditionFixed ? `<p class="muted">Tradition · ${traditions.find(([key]) => key === tradition)[1]}</p>` : ""}
+    <p><a href="${rulesUrl}" target="_blank" rel="noopener noreferrer">${eidolon ? "Eidolon rules" : "Browse eidolons"} on Archives of Nethys</a></p>
+    </fieldset>`;
 }
 
 function progressionLadder(c, levels) {
@@ -624,8 +632,8 @@ function roadmap(c, stats) {
       ${hasBoosts ? `<fieldset><legend>Attribute boosts</legend><div class="fields">
         ${boosts(`milestoneBoosts.${level}`, c.milestoneBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
       ${hasEidolonBoosts ? `<fieldset><legend>Eidolon boosts</legend>
-        ${level === 5 ? `<p class="muted">${summoner.dragon?.attribute
-          ? `${escapeHTML(summoner.dragon.name)} restores ${ATTRIBUTES[summoner.dragon.attribute]} from +3 to +4 before applying these boosts.`
+        ${level === 5 ? `<p class="muted">${summoner.eidolon?.attribute
+          ? `${escapeHTML(summoner.eidolon.name)} restores ${ATTRIBUTES[summoner.eidolon.attribute]} from +3 to +4 before applying these boosts.`
           : "Restore the ability reduced by Summoner Dedication before applying these boosts."}</p>` : ""}
         <div class="fields">${boosts(`eidolonBoosts.${level}`, c.eidolonBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
       ${level === 1 ? "" : featureChoices + plannedTraining(c, level, step) + languageFields(c, languages)

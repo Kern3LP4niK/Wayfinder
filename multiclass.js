@@ -93,7 +93,7 @@ function changeSummonerEdition(c, level, previous, selected) {
       if (grant.kind === "feat") grant.value = replace(grant.value);
     }
   }
-  if (selected.remaster && summonerDragonEidolon(c, previous)) {
+  if (selected.remaster && summonerEidolon(c, previous)?.dragon) {
     const state = ensureSpellcastingState(c, "archetype:summoner");
     state.tradition ||= "arcane";
   }
@@ -109,8 +109,8 @@ function multiclassSkillRules(c, { entry, gained }) {
   const warnings = [];
   let related;
   if (group === "summoner") {
-    const dragon = summonerDragonEidolon(c, entry);
-    return dragon ? { fixed: dragon.skills } : null;
+    const eidolon = summonerEidolon(c, entry);
+    return eidolon ? { fixed: eidolon.skills } : null;
   }
   let oneOf = profile.oneOf;
   if (profile.deity) {
@@ -142,7 +142,7 @@ function multiclassSkillRules(c, { entry, gained }) {
 }
 
 function managesDedicationTraining(c, entry) {
-  return Boolean(multiclassProfile(entry) && (archetypeGroup(entry) !== "summoner" || summonerDragonEidolon(c, entry)));
+  return Boolean(multiclassProfile(entry) && (archetypeGroup(entry) !== "summoner" || summonerEidolon(c, entry)));
 }
 
 function multiclassSkillPlan(c, abilities) {

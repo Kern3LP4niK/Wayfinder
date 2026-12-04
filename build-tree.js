@@ -60,7 +60,7 @@ function treeLevelGroups(c, level, training, languages) {
         .filter((name) => !manual.some(({ kind, value }) => kind === "training" && value === name));
       selections.push(...leaves(picked, "Dedication skill choice"), ...leaves(dedication.granted, "Dedication training", false));
     }
-    if (isSummonerDedication(entry)) selections.push(...leaves([plan.get("archetype:summoner")?.source.state.eidolon], "Eidolon"));
+    if (isSummonerDedication(entry)) selections.push(...leaves([plan.get("archetype:summoner")?.source.eidolon?.name], "Eidolon"));
     if (starting && entry.name === "Bloodline: Draconic") {
       const tradition = draconicTradition(c);
       selections.push(...leaves([tradition && tradition[0].toUpperCase() + tradition.slice(1)], "Exemplar tradition"),

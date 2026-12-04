@@ -63,16 +63,6 @@ const isDedication = (entry) => isArchetypeFeat(entry) && entry.traits.includes(
 const archetypeGroup = (entry) => entry?.path?.match(/^packs\/feats\/archetype\/([^/]+)\//)?.[1] ?? "";
 const isSummonerDedication = (entry) => archetypeGroup(entry) === "summoner" && isDedication(entry);
 
-function summonerDragonEidolon(c, entry) {
-  if (!isSummonerDedication(entry)) return null;
-  const state = spellcastingState(c, "archetype:summoner");
-  const name = state.eidolon.trim();
-  const attribute = /^cunning dragon$/i.test(name) ? "dex" : /^marauding dragon$/i.test(name) ? "str" : "";
-  if (!attribute && !(entry.remaster && /^dragon(?: eidolon)?$/i.test(name))) return null;
-  const tradition = entry.remaster ? state.tradition : "arcane";
-  return { name, attribute, tradition, skills: [traditionSkill[tradition], "Intimidation"].filter(Boolean) };
-}
-
 function summonerFeatVersion(entry, remaster) {
   if (archetypeGroup(entry) !== "summoner") return undefined;
   if (entry.remaster === remaster) return entry;

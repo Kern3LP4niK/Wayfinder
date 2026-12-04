@@ -288,13 +288,13 @@ function spellcastingSources(c, abilities = activeAbilities(c)) {
     const bloodline = group === "sorcerer" ? dedicationChoices.find((option) => option.tags?.includes("sorcerer-bloodline")) : null;
     const cantripGift = bloodline?.description?.match(/^(?:Sorcerous Gifts|Granted Spells) cantrip:\s*([^,;\n]+)/im)?.[1];
     const qualification = group === "psychic" ? getAttributes({ ...c, level: dedication.gained }).values : null;
-    const dragon = summonerDragonEidolon(c, dedication.entry);
+    const eidolon = summonerEidolon(c, dedication.entry);
     const castingLocked = summoner && !basic;
     add(`archetype:${group}`, {
       label: `${title} archetype`, mode: caster?.mode, key: qualification?.int >= 2 && qualification.cha < 2 ? "int" : caster?.key,
-      tradition: caster?.tradition || chosenTradition(dedicationChoices, traditions[group]) || dragon?.tradition,
-      traditionFixed: Boolean(legacySummoner && dragon),
-      kind: "archetype", bounded, summoner, legacySummoner, dragon, castingLocked,
+      tradition: eidolon?.tradition || caster?.tradition || chosenTradition(dedicationChoices, traditions[group]),
+      traditionFixed: Boolean(eidolon?.traditionFixed),
+      kind: "archetype", bounded, summoner, legacySummoner, eidolon, castingLocked,
       bookCantrips: { magus: 4, witch: 2, wizard: 4 }[group],
       bookPerRank: ["witch", "wizard"].includes(group) ? 2 : 0, cantripGift: cantripGift && spellNameKey(cantripGift),
       requirement: castingLocked ? `Basic Summoner Spellcasting (level ${legacySummoner ? 6 : 4}) grants the separate repertoire, two cantrips, and spell slots.`
