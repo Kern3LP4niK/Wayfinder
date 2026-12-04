@@ -173,8 +173,10 @@ function render({ focusPath } = {}) {
   }
   renderSaveStatus();
   if (focusPath) {
-    Array.from(byId("screen").querySelectorAll("[data-path]"))
-      .find((control) => control.dataset.path === focusPath)?.focus({ preventScroll: true });
+    const control = Array.from(byId("screen").querySelectorAll("[data-path]")).find((row) => row.dataset.path === focusPath);
+    const section = control?.closest("details");
+    if (section) section.open = true;
+    control?.focus({ preventScroll: true });
   }
 }
 
@@ -238,7 +240,7 @@ function overview(c, stats) {
     </div>
     ${card("Attributes", attributeTiles(stats), '<button type="button" data-view="build">Edit boosts</button>')}
     ${card("Languages", `<p>${escapeHTML(languagesAt(c).map(languageLabel).join(", ") || "No languages recorded.")}</p>`,
-      '<button type="button" data-plan="level" data-level="1">Starting languages</button>')}
+      '<button type="button" data-plan="level" data-level="1" data-focus-target="language-choices">Starting languages</button>')}
     ${card("Strikes", c.strikes.length ? `<p class="muted">Enter the attack attribute, rank, and net adjustment for each Strike. Damage is recorded as written.</p>
       ${c.strikes.map((row, i) => strikeRow(c, stats, row, i)).join("")}` : '<p class="muted">Add a weapon or unarmed Strike to see its attack bonuses.</p>', action("add-strike", "Add Strike"))}
     ${learnedAbilities(stats.abilities)}
@@ -493,7 +495,7 @@ byId("screen").addEventListener("input", ({ target }) => {
 });
 
 byId("screen").addEventListener("keydown", (event) => {
-  const current = event.target.closest('[data-plan="foundation-tab"]');
+  const current = event.target.closest('[role="tab"][data-plan="foundation-tab"]');
   if (!current || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
   const tabs = [...current.parentElement.querySelectorAll('[role="tab"]')];
   const index = tabs.indexOf(current);
@@ -520,12 +522,18 @@ byId("screen").addEventListener("change", ({ target }) => {
     render({ focusPath: path });
     return;
   }
+  if (path === "preferences.foundationLayout") {
+    stackedFoundation = target.value === "stacked";
+    try { localStorage.setItem("wayfinder.foundation-layout", stackedFoundation ? "stacked" : "tabs"); } catch {}
+    render({ focusPath: path });
+    return;
+  }
   if (path === "tree.group") {
     treeGroup = target.value === "type" ? "type" : "level";
     render({ focusPath: path });
     return;
   }
-  if (path.includes(".languages.")) {
+  if (path.includes(".languages.") && target.type === "text") {
     updateControl(target);
     save();
     if (document.activeElement === target) render({ focusPath: path });

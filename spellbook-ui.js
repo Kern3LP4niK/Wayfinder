@@ -148,7 +148,7 @@ function spellSourceCard(c, stats, source, known, focus) {
     ${spellAction("refocus", `Refocus · recover ${focus.recovery}`, id, `${focus.remaining >= focus.max ? "disabled" : ""}`)}
     ${field("Pool maximum override", spellNumber(id, "focus-max", c.casting.focus[c.level]?.max, 0, 3, true))}</div>` : "";
   return card(escapeHTML(source.label), `${summary}${source.requirement ? `<p class="muted">${escapeHTML(source.requirement)}</p>` : ""}
-    ${source.draconic ? '<button type="button" data-plan="level" data-level="1">Edit dragon exemplar in Progression</button>' : ""}
+    ${source.draconic ? '<button type="button" data-plan="level" data-level="1" data-focus-target="dragon-exemplar">Edit dragon exemplar in Progression</button>' : ""}
     ${source.summoner ? '<p class="muted">Summoner Dedication grants Manifest Eidolon and bars tandem actions such as Act Together.</p>' : ""}
     ${source.dragon ? `<p class="muted">Initial Eidolon Ability grants the dragon’s ${source.legacySummoner ? "Breath Weapon" : "Dragon Breath"}.</p>` : ""}
     ${font}${focusControls}

@@ -16,35 +16,43 @@ const dedicationLockHelp = "Normally, you need two additional feats from your cu
 let libraryPick = null;
 let auditAllLevels = false;
 const foundationLabels = { ancestry: "Ancestry", heritage: "Heritage", background: "Background", class: "Class" };
+const startingLabels = { ...foundationLabels, finish: "Finish" };
 let classFirst = false;
-try { classFirst = localStorage.getItem("wayfinder.foundation-order") === "class-first"; } catch {}
+let stackedFoundation = false;
+try {
+  classFirst = localStorage.getItem("wayfinder.foundation-order") === "class-first";
+  stackedFoundation = localStorage.getItem("wayfinder.foundation-layout") === "stacked";
+} catch {}
 const foundationOrder = () => classFirst ? Object.keys(foundationLabels).reverse() : Object.keys(foundationLabels);
 let foundationTab = foundationOrder()[0];
 
-function foundationTabs(c) {
-  const order = foundationOrder();
+function foundationEditor(c, sections) {
+  const order = [...foundationOrder(), "finish"];
   const values = {
     ancestry: displayChoice(c.ancestry, c.customAncestry), heritage: heritageEntry(c)?.name || c.heritage,
     background: displayChoice(c.background, c.customBackground), class: displayChoice(c.className, c.customClass),
   };
-  const selectedHeritage = heritageEntry(c);
-  const extra = {
-    ancestry: () => `<fieldset><legend>Ancestry boosts</legend>${ancestryBoostFields(c)}</fieldset>`,
-    heritage: () => selectedHeritage ? catalogCard(selectedHeritage) : "",
-    background: () => c.background ? `<fieldset><legend>Background boosts</legend>${backgroundBoostFields(c)}</fieldset>` : "",
-    class: () => c.className ? `<fieldset><legend>Class choices</legend>${classSetupFields(c)}</fieldset>` : "",
-  };
-  return `<div class="fields foundation-controls">
+  const controls = `<div class="fields foundation-controls">
     ${field("Character name", textField("name", c.name, "Name your character"))}
     ${field("Starting order", select("preferences.foundationOrder", classFirst ? "class-first" : "ancestry-first",
       [["ancestry-first", "Ancestry first"], ["class-first", "Class first"]]))}
-    </div>
-    <div class="foundation-tabs" role="tablist" aria-label="Starting choices">${order.map((kind) =>
-      `<button type="button" id="foundation-tab-${kind}" data-plan="foundation-tab" data-tab="${kind}"
-        role="tab" aria-selected="${kind === foundationTab}" tabindex="${kind === foundationTab ? "0" : "-1"}" aria-controls="foundation-${kind}">
-        <strong>${foundationLabels[kind]}</strong>${values[kind] ? `<small>${escapeHTML(values[kind])}</small>` : ""}</button>`).join("")}</div>
+    ${field("Starting layout", select("preferences.foundationLayout", stackedFoundation ? "stacked" : "tabs",
+      [["tabs", "Tabs"], ["stacked", "Stacked"]]))}</div>`;
+  if (stackedFoundation) return controls + `<div class="foundation-stack">${order.map((kind) =>
+    `<section class="foundation-panel" id="foundation-${kind}" aria-labelledby="foundation-tab-${kind}">
+      <h3 id="foundation-tab-${kind}" tabindex="-1">${startingLabels[kind]}</h3>${sections[kind]}</section>`).join("")}</div>`;
+
+  const index = order.indexOf(foundationTab);
+  const stepButton = (kind, direction) => kind
+    ? `<button type="button" data-plan="foundation-tab" data-tab="${kind}">${direction} · ${startingLabels[kind]}</button>` : "";
+  const paging = `<div class="plan-actions foundation-paging">
+    ${stepButton(order[index - 1], "Previous")}${stepButton(order[index + 1], "Next")}</div>`;
+  return controls + `<div class="foundation-tabs" role="tablist" aria-label="Starting choices">${order.map((kind) =>
+    `<button type="button" id="foundation-tab-${kind}" data-plan="foundation-tab" data-tab="${kind}"
+      role="tab" aria-selected="${kind === foundationTab}" tabindex="${kind === foundationTab ? "0" : "-1"}" aria-controls="foundation-${kind}">
+      <strong>${startingLabels[kind]}</strong>${values[kind] ? `<small>${escapeHTML(values[kind])}</small>` : ""}</button>`).join("")}</div>
     ${order.map((kind) => `<div class="foundation-panel" id="foundation-${kind}" role="tabpanel" aria-labelledby="foundation-tab-${kind}"${kind === foundationTab ? "" : " hidden"}>
-      ${kind === foundationTab ? `<div class="fields">${foundationIdentityFields(c, kind)}</div>${extra[kind]()}` : ""}</div>`).join("")}`;
+      ${kind === foundationTab ? sections[kind] + paging : ""}</div>`).join("")}`;
 }
 
 function ancestrySlug(c) {
@@ -459,20 +467,49 @@ function draconicExemplarFields(c) {
   const state = spellcastingState(c, id);
   const tradition = draconicTradition(c);
   const giftName = draconicGiftLine(bloodline, tradition)?.match(/2nd:\s*([^;]+)/i)?.[1];
-  return `<fieldset><legend>Draconic bloodline · Dragon exemplar</legend><div class="fields">
+  return `<fieldset id="dragon-exemplar" tabindex="-1"><legend>Draconic bloodline · Dragon exemplar</legend><div class="fields">
     ${field("Exemplar tradition", spellControl(id, "tradition", tradition, magicTraditions.map((key) => [key, key[0].toUpperCase() + key.slice(1)]), "Choose tradition"))}
     ${field("Specific dragon (optional)", spellText(id, "exemplar", state.exemplar))}
     </div>${tradition ? `<p class="muted">Trained in ${escapeHTML(traditionSkill[tradition])} and Intimidation${giftName ? ` · Rank 2 gift ${escapeHTML(giftName)}` : ""}</p>` : ""}</fieldset>`;
 }
 
-function startingChoices(c, featureChoices) {
+function startingChoices(c, { entries, step, featRows, attachedChoices, featFindings, languages, spellChanges, manualGrants }) {
   const { chosen, granted, required } = startingSkillChoices(c);
   const options = required == null ? "" : `<fieldset><legend>Starting skill training</legend>
     <p class="muted">${chosen.length} of ${required} chosen${granted.size ? ` · Granted ${escapeHTML([...granted].join(", "))}` : ""}</p>
     <div class="starting-skills">${skillKeys.filter((name) => !granted.has(name)).map((name) =>
       `<label class="checkline">${checkbox(`skillTraining.${name}`, chosen.includes(name))} ${name}</label>`).join("")}</div></fieldset>`;
-  return `${featureChoices}${draconicExemplarFields(c)}
-    <fieldset><legend>Free attribute boosts</legend><div class="fields">${boosts("freeBoosts", c.freeBoosts, Array(4).fill(attributeKeys))}</div></fieldset>${options}`;
+  const identity = { ancestry: ancestryEntry(c), heritage: heritageEntry(c), background: backgroundEntry(c), class: classEntry(c) };
+  const checks = buildIdentityChoices(c);
+  const grouped = new Set(attachedChoices);
+  const featsOf = (kind) => featRows.filter((slot) => slot.kind === kind).map(({ markup }) => markup).join("");
+  const sections = {};
+  const sourceChoices = {};
+  for (const [kind, entry] of Object.entries(identity)) {
+    const grantedEntries = expandGrants(c, grantEntries(entry, 1, kind === "class"), 1).filter(({ id }) => id && !grouped.has(id));
+    grantedEntries.forEach(({ id }) => grouped.add(id));
+    const check = checks.find((row) => row.key === `identity:${identityFields[kind]}`);
+    const waiver = check && (check.issue || step.waivers[check.key]?.entry === entry.id)
+      ? waiverControls(step, 1, check.key, entry.id, check.issue ? [{ type: check.type, message: check.issue }] : []) : "";
+    sections[kind] = `<div class="fields foundation-identity">${foundationIdentityFields(c, kind)}</div>${waiver}`;
+    sourceChoices[kind] = featureChoiceFields(c, grantedEntries, step, 1, featFindings);
+  }
+  sections.ancestry += `<fieldset><legend>Ancestry boosts</legend>${ancestryBoostFields(c)}</fieldset>
+    ${languageFields(c, languages)}${sourceChoices.ancestry}${featsOf("ancestry")}`;
+  if (identity.heritage) sections.heritage += catalogCard(identity.heritage);
+  sections.heritage += sourceChoices.heritage;
+  if (c.background) sections.background += `<fieldset><legend>Background boosts</legend>${backgroundBoostFields(c)}</fieldset>`;
+  sections.background += sourceChoices.background;
+  if (c.className) sections.class += `<fieldset><legend>Class choices</legend>${classSetupFields(c)}</fieldset>
+    ${sourceChoices.class}${draconicExemplarFields(c)}${featsOf("class")}`;
+  if (spellChanges.length) sections.class += `<div class="slot"><div class="slot-header"><strong>Starting spells</strong>
+    <button type="button" data-view="spells">Choose spells</button></div>${spellLevelChecklistBody(spellChanges)}
+    ${spellChanges.some(({ choices }) => choices.some(({ history }) => history)) ? spellHistoryLink(c) : ""}</div>`;
+  sections.finish = `<fieldset><legend>Free attribute boosts</legend><div class="fields">${boosts("freeBoosts", c.freeBoosts, Array(4).fill(attributeKeys))}</div></fieldset>
+    ${languages.rows.get(1).missing || languages.rows.get(1).history ? '<div><button type="button" data-plan="foundation-tab" data-tab="ancestry">Review starting languages</button></div>' : ""}
+    ${options}${featRows.filter(({ kind }) => kind !== "ancestry" && kind !== "class").map(({ markup }) => markup).join("")}
+    ${featureChoiceFields(c, entries.filter(({ id }) => !grouped.has(id)), step, 1, featFindings)}${manualGrants}`;
+  return foundationEditor(c, sections);
 }
 
 function foundryRoadmapText(c) {
@@ -524,35 +561,37 @@ function roadmap(c, stats) {
   const featFindings = new Map(auditedFeats.map(({ record, findings }) => [record.key, findings]));
   const slots = featSlots(c, level);
   const slotted = new Set(slots.map(({ id }) => step.slots[id]).filter(Boolean));
-  const featureChoices = featureChoiceFields(c, entries.filter(({ id }) => !slotted.has(id)), step, level, featFindings);
   const displayedFeatChoices = new Set();
   const featRows = slots.map((slot) => {
     const id = step.slots[slot.id];
     const entry = catalogById.get(id);
     const rule = entry ? catalogCard(entry) : `<p class="muted">${id ? "This entry is unavailable in the current catalog." : "Choose a feat to fill this slot."}</p>`;
-    const attached = entry && !displayedFeatChoices.has(id)
-      ? featureChoiceFields(c, [entry], step, level, featFindings, `Choices from ${entry.name}`) : "";
-    displayedFeatChoices.add(id);
-    return `<div class="slot"><div class="slot-header"><strong>${slot.label}</strong>
+    const related = entry ? expandGrants(c, [entry], level).filter((row) =>
+      !displayedFeatChoices.has(row.id) && (row.id === id || !slotted.has(row.id))) : [];
+    const attached = related.length ? featureChoiceFields(c, related, step, level, featFindings, `Choices from ${entry.name}`) : "";
+    related.forEach((row) => displayedFeatChoices.add(row.id));
+    const markup = `<div class="slot"><div class="slot-header"><strong>${slot.label}</strong>
       <div><button type="button" data-plan="choose" data-slot="${slot.id}" data-kind="${slot.kind}" aria-label="${entry ? "Change" : "Choose"} ${slot.label.toLowerCase()}">${entry ? "Change" : "Choose"}</button>
       ${isSummonerDedication(entry) ? `<button type="button" class="ghost" data-plan="switch-summoner" data-slot="${slot.id}">Switch to ${editionLabel(!entry.remaster)}</button>` : ""}
       ${id ? `<button type="button" class="ghost" data-plan="clear-slot" data-slot="${slot.id}" aria-label="Clear ${slot.label.toLowerCase()}">Clear</button>` : ""}</div></div>
       ${rule}${attached ? `<div class="attached-feat-choices">${attached}</div>` : ""}${waiverControls(step, level, slot.id, id, featFindings.get(slot.id))}</div>`;
+    return { kind: slot.kind, markup };
   });
+  const featureChoices = level === 1 ? "" : featureChoiceFields(c,
+    entries.filter(({ id }) => !displayedFeatChoices.has(id)), step, level, featFindings);
   const historical = Object.keys(step.slots).filter((key) => !slots.some((slot) => slot.id === key));
   const skillCount = skillIncreaseCount(c, level);
   const hasBoosts = MILESTONES.includes(level);
   const hasEidolonBoosts = summoner && MILESTONES.includes(level);
   const hasChoices = featRows.length || skillCount || hasBoosts || featureChoices || level === 1;
-  const settingsWaivers = level === 1 ? buildIdentityChoices(c).filter((row) => row.issue || step.waivers[row.key]?.entry === row.entry.id)
-    .map(({ entry, key, type, issue }) => `<div class="slot"><strong>${escapeHTML(entry.name)}</strong>
-      ${waiverControls(step, 1, key, entry.id, issue ? [{ type, message: issue }] : [])}</div>`).join("") : "";
+  const manualGrants = additionalGrantFields(c, entries, step, featFindings);
   const levelButtons = `<div class="plan-actions">
     ${level > 1 ? `<button type="button" data-plan="level" data-level="${level - 1}">Previous level</button>` : ""}
     ${level < 20 ? `<button type="button" data-plan="level" data-level="${level + 1}">Next level</button>` : ""}
-    ${spellChanges.some(({ choices }) => choices.some(({ missing }) => missing)) ? '<button type="button" data-view="spells">Plan spells</button>' : ""}
+    ${level > 1 && spellChanges.some(({ choices }) => choices.some(({ missing }) => missing)) ? '<button type="button" data-view="spells">Plan spells</button>' : ""}
   </div>`;
-  return `${card("Character foundation", `${foundationTabs(c)}
+  return `<div class="plan-actions progression-tools"><details class="rule-card campaign-settings">
+    <summary><strong>Campaign rules</strong></summary><div class="rule-body">
     <div class="campaign-options">
       <label class="checkline">${checkbox("campaign.freeArchetype", c.campaign.freeArchetype)} Free Archetype</label>
       ${c.campaign.freeArchetype ? `<div class="campaign-rule">
@@ -560,13 +599,12 @@ function roadmap(c, stats) {
         <details class="rule-help"><summary aria-label="What the dedication lock does" title="${escapeHTML(dedicationLockHelp)}">?</summary>
           <p>${escapeHTML(dedicationLockHelp)}</p>
         </details></div>` : ""}
-    </div>`, '<button type="button" data-view="review">Review build</button>', "roadmap-top")}
+    </div></div></details><button type="button" data-view="review">Review build</button></div>
     <div class="progression-workspace">${progressionLadder(c, progression)}<div class="progression-editor">
     ${card(level === 1 ? "Level 1 starting choices" : `Level ${level} choices`, `
       ${c.className || level === 1 ? levelChoiceSummary(current) : ""}
-      ${level === 1 ? startingChoices(c, featureChoices) : ""}
-      ${settingsWaivers}
-      ${!spellChanges.length && stats.casting.some((source) => source.kind !== "ritual") ? '<div class="slot"><div class="slot-header"><strong>Spell choices</strong><button type="button" data-view="spells">Plan spells</button></div></div>' : ""}
+      ${level === 1 ? startingChoices(c, { entries, step, featRows, attachedChoices: displayedFeatChoices, featFindings, languages, spellChanges, manualGrants }) : ""}
+      ${level > 1 && !spellChanges.length && stats.casting.some((source) => source.kind !== "ritual") ? '<div class="slot"><div class="slot-header"><strong>Spell choices</strong><button type="button" data-view="spells">Plan spells</button></div></div>' : ""}
       ${hasBoosts ? `<fieldset><legend>Attribute boosts</legend><div class="fields">
         ${boosts(`milestoneBoosts.${level}`, c.milestoneBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
       ${hasEidolonBoosts ? `<fieldset><legend>Eidolon boosts</legend>
@@ -574,14 +612,14 @@ function roadmap(c, stats) {
           ? `${escapeHTML(summoner.dragon.name)} restores ${ATTRIBUTES[summoner.dragon.attribute]} from +3 to +4 before applying these boosts.`
           : "Restore the ability reduced by Summoner Dedication before applying these boosts."}</p>` : ""}
         <div class="fields">${boosts(`eidolonBoosts.${level}`, c.eidolonBoosts[level], Array(4).fill(attributeKeys))}</div></fieldset>` : ""}
-      ${level === 1 ? "" : featureChoices}${plannedTraining(c, level, step)}${languageFields(c, languages)}${plannedSkills(c, level, step)}${featRows.join("")}
+      ${level === 1 ? "" : featureChoices + plannedTraining(c, level, step) + languageFields(c, languages)
+        + plannedSkills(c, level, step) + featRows.map(({ markup }) => markup).join("") + manualGrants}
       ${dedicationTrainingFields(level, dedicationTraining)}
-      ${additionalGrantFields(c, entries, step, featFindings)}
       ${historical.map((key) => `<div class="slot"><div class="slot-header"><strong>Previous slot</strong>
         <button type="button" class="ghost" data-plan="clear-slot" data-slot="${key}">Clear</button></div>
         <p class="muted">${escapeHTML(catalogById.get(step.slots[key])?.name ?? "Unavailable entry")}</p></div>`).join("")}
       ${hasChoices ? "" : '<p class="muted">This level has no standard feat, skill increase, or boost choices.</p>'}`, levelButtons)}
-    ${advancementChecklist(c, stats, automatic, tasks, spellChanges, auditedFeats)}
+    ${advancementChecklist(c, stats, automatic, tasks, level === 1 ? [] : spellChanges, auditedFeats)}
     ${automatic.length ? card("Granted automatically", `<div class="rule-list">${automatic.map((entry) => catalogCard(entry)).join("")}</div>`) : ""}
     ${card("Other planned additions", `<div class="rule-list">${step.extras.map((id) => {
       const remove = `<button type="button" class="ghost" data-plan="remove-extra" data-id="${escapeHTML(id)}">Remove</button>`;
@@ -715,10 +753,10 @@ function handlePlannerClick(button) {
   const { plan, id, slot, kind } = button.dataset;
   switch (plan) {
     case "foundation-tab":
-      if (!Object.hasOwn(foundationLabels, button.dataset.tab)) return;
+      if (!Object.hasOwn(startingLabels, button.dataset.tab)) return;
       foundationTab = button.dataset.tab;
       render();
-      byId(`foundation-tab-${foundationTab}`)?.focus({ preventScroll: true });
+      byId(`foundation-tab-${foundationTab}`)?.focus();
       return;
     case "audit-range":
       auditAllLevels = !auditAllLevels;
@@ -729,6 +767,10 @@ function handlePlannerClick(button) {
       c.level = integer(button.dataset.level, 1, 20);
       const next = button.dataset.nextView;
       view = ["skills", "spells"].includes(next) ? next : "roadmap";
+      if (c.level === 1 && view === "roadmap") {
+        if (button.dataset.focusTarget === "language-choices") foundationTab = "ancestry";
+        if (button.dataset.focusTarget === "dragon-exemplar") foundationTab = "class";
+      }
       save();
       render();
       const focus = button.dataset.focusTarget && byId(button.dataset.focusTarget);

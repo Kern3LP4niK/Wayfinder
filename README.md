@@ -8,8 +8,8 @@ Use the **Characters** tab along the left edge to collapse or reopen the roster.
 
 ## Getting started
 
-1. In **Progression → Character foundation**, use the **Ancestry**, **Heritage**, **Background**, and **Class** tabs. **Starting order** can put Class first. Class selection fills the level outline with the new class’s features, choices, and spellcasting milestones.
-2. Select level 1 to choose your starting boosts, skill training, class features, and feats. Use **Spells** to fill spellcasting choices and **Skills** to review ranks and Lore.
+1. In **Progression → Level 1**, work through **Ancestry**, **Heritage**, **Background**, and **Class**. **Starting layout** switches between Tabs and Stacked. **Starting order** can put Class first. Class selection fills the level outline with the new class’s features, choices, and spellcasting milestones.
+2. Use **Finish** for free boosts, starting skill training, and any remaining starting choices. **Class** links to the starting spell pickers. Use **Skills** to review ranks and Lore.
 3. Select any level in the outline to edit its feats, skill increases, or other choices. Each level shows its automatic gains, open choices, and history to confirm. Use **Add from library** to plan equipment and other abilities.
 4. Use **Sheet** to play or check totals at the selected level. The sheet tracks HP, Hero Points, XP, shield status, conditions, and Strike modifiers.
 5. Open **Review** to check the build through the selected level, or choose **Audit all 20 levels** to include the full plan while keeping the sheet at its current level. Findings identify the level where a choice is missing or a rule needs attention. Printed prerequisites the app cannot evaluate appear under manual review.
@@ -30,7 +30,7 @@ The browser saves the roster and roadmap automatically. **Export** saves a chara
 
 The top of each level in **Progression** summarizes outstanding choices and imported history to confirm. The level’s checklist shows automatic gains alongside build choices and spellcasting changes. **Review** checks spell choices when they become available and when a gap opens. A later spell choice fills the repertoire from its recorded level forward.
 
-Record starting languages under **Progression → Level 1 → Languages**. Ancestry languages are filled in automatically. Additional choices appear at level 1 and when a later boost raises your Intelligence modifier. Imported languages with an unconfirmed learning level appear in **Progression** at level 1 and the export's level. **Sheet** lists the languages known at the selected level.
+Record starting languages under **Progression → Level 1 → Ancestry → Languages**. Ancestry languages are filled in automatically. Additional choices appear at level 1 and when a later boost raises your Intelligence modifier. Imported languages with an unconfirmed learning level appear in **Progression** at level 1 and the export's level. **Sheet** lists the languages known at the selected level.
 
 Forge import uses explicit feat slots, supported choices, attribute boosts, casting entries, and spell records. It shows current skill ranks at the export’s level. **History to confirm** flags earlier choices with matching Forge records and undocumented acquisition levels. Use **Place imported spells** to reach the **Level learned** control and **Review starting skills** to record initial skill training. **Review** highlights differences between imported and calculated spell-slot maxima. Inventory is copied as text, and supported innate cantrips have their own entry. The export is read locally.
 

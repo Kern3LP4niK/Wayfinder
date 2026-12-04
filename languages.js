@@ -55,16 +55,23 @@ function languageFields(c, plan) {
   if (level !== 1 && !count && !stored.some(Boolean) && !imported.length) return "";
   const before = new Set(languagesAt({ ...c, level: level - 1 }, plan));
   const options = [...new Set([...plan.suggestions, ...plan.unplaced])].filter((key) => !before.has(key)).sort();
-  const listId = `language-options-${level}`;
   return `<fieldset id="language-choices" tabindex="-1"><legend>Languages</legend>
     ${level === 1 && plan.automatic.length ? `<p class="muted">Granted by ancestry · ${escapeHTML(plan.automatic.map(languageLabel).join(", "))}</p>` : ""}
     ${imported.length ? `<p><strong>Imported from Foundry at level ${importLevel}</strong> · ${escapeHTML(imported.map(languageLabel).join(", "))}</p>` : ""}
     ${imported.length && plan.unplaced.length ? `<p class="muted">Confirm when you learned each imported language to place it in Progression.</p>
       ${level > 1 && plan.rows.get(1).history ? '<button type="button" data-plan="level" data-level="1" data-focus-target="language-choices">Level 1 language choices</button>' : ""}` : ""}
-    ${count ? `<p class="muted">${count} language ${count === 1 ? "choice" : "choices"}${choiceStatus(missing, history)}. Choose from the suggestions or enter a language your character has access to.</p>` : ""}
-    <datalist id="${listId}">${options.map((key) => `<option value="${escapeHTML(languageLabel(key))}"></option>`).join("")}</datalist>
-    <div class="fields">${Array.from({ length: Math.max(count, stored.length) }, (_, index) =>
-      field(`Language ${index + 1}`, `<input type="text" data-path="roadmap.${level}.languages.${index}" list="${listId}"
-        value="${escapeHTML(languageLabel(stored[index] ?? ""))}" maxlength="80" placeholder="Choose or enter a language">`)).join("")}</div>
+    ${count ? `<p class="muted">${count} language ${count === 1 ? "choice" : "choices"}${choiceStatus(missing, history)}</p>` : ""}
+    ${level === 1 && !count ? `<p class="muted">Additional choices depend on ancestry and starting Intelligence.</p>
+      <button type="button" data-plan="foundation-tab" data-tab="finish">Review free boosts</button>` : ""}
+    <div class="fields">${Array.from({ length: Math.max(count, stored.length) }, (_, index) => {
+      const current = stored[index] ?? "";
+      const path = `roadmap.${level}.languages.${index}`;
+      const available = options.filter((key) => key === current || !stored.includes(key));
+      const custom = current && !available.includes(current);
+      if (custom) available.push(current);
+      return `<div>${field(`Language ${index + 1}`, select(path, current, available.map((key) => [key, languageLabel(key)]), "Choose language"))}
+        <details class="custom-language"${custom ? " open" : ""}><summary>Use a custom language</summary>
+          ${field("Custom language", textField(path, custom ? languageLabel(current) : "", "Enter a language you can access", 80))}</details></div>`;
+    }).join("")}</div>
   </fieldset>`;
 }

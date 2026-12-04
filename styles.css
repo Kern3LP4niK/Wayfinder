@@ -318,13 +318,22 @@ footer { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.45rem; color:
 
 .roadmap-top { border-top: 3px solid var(--gold); }
 .foundation-fields { grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
-.foundation-controls { grid-template-columns: minmax(0, 1fr) minmax(9.5rem, 14rem); }
-.foundation-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .4rem; margin-block: .9rem; }
+.foundation-controls { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
+.foundation-tabs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr)); gap: .4rem; margin-block: .9rem; }
 .foundation-tabs button { min-width: 0; text-align: start; overflow-wrap: anywhere; }
 .foundation-tabs [aria-selected="true"] { background: var(--pine-light); border-color: var(--gold); }
 .foundation-tabs small { display: block; color: var(--muted); }
-.foundation-panel:not([hidden]) { display: grid; grid-template-columns: minmax(11rem, 1fr) minmax(0, 2fr); align-items: start; gap: .7rem; }
+.foundation-panel:not([hidden]) { display: grid; gap: .7rem; min-width: 0; }
 .foundation-panel fieldset, .foundation-panel .rule-card { margin: 0; }
+.foundation-stack { display: grid; gap: .85rem; margin-block-start: .85rem; }
+.foundation-stack .foundation-panel { padding-block-start: .75rem; border-block-start: 1px solid var(--line); }
+.foundation-stack h3 { margin: 0; color: var(--pine); }
+.foundation-paging { justify-content: flex-end; }
+.progression-tools { align-items: flex-start; justify-content: space-between; margin-block-end: .85rem; }
+.progression-tools .campaign-options { margin-top: 0; }
+.custom-language { margin-block-start: .35rem; }
+.custom-language summary { cursor: pointer; font-size: .85rem; color: var(--muted); }
+.custom-language .field { margin-block-start: .35rem; }
 .setup-fields { margin-top: .75rem; }
 .progression-workspace {
   display: grid;
@@ -571,7 +580,6 @@ footer { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1.45rem; color:
 }
 @media (max-width: 800px) {
   .foundation-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .foundation-panel:not([hidden]) { grid-template-columns: minmax(0, 1fr); }
   .layout { display: block; }
   .sidebar { border-right: 0; border-bottom: 1px solid var(--line); padding: .75rem 1rem; }
   .roster-collapsed .sidebar { padding: .45rem 1rem; }
