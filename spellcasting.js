@@ -483,7 +483,7 @@ function spellPlanChoices(c, source, rows) {
     const remaining = Math.max(0, target - recorded.size);
     const candidates = signature ? 0 : distinctSpells(historical.filter((row) => eligible(row) && !recorded.has(choiceId(row)))).size;
     const history = Math.min(remaining, candidates);
-    choices.push({ key, label, target, perLevel, recorded: Math.min(target, recorded.size), missing: remaining - history, history, repertoire });
+    choices.push({ key, label, target, perLevel, eligible, recorded: Math.min(target, recorded.size), missing: remaining - history, history, repertoire });
   }
   const byRank = (rank) => (row) => row.rank === rank;
   const label = (rank) => rank ? `Rank ${rank} spells` : "Cantrips";

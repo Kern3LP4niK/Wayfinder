@@ -14,7 +14,9 @@ function normalizeFoundrySnapshot(raw) {
     row && typeof row.source === "string" && spellKeyPattern.test(row.source) && typeof row.key === "string"
     && typeof row.id === "string" && catalogById.get(row.id)?.kind === "spell")
     .map(({ source, key, id, rank }) => ({ source, key: key.slice(0, 150), id, rank: integer(rank, 0, 10) })) : null;
-  return { level: raw.level, skills, slots, spells, languages: strings(raw.languages, 30), notes: strings(raw.notes, 100) };
+  const unplacedFeats = [...new Set(strings(raw.unplacedFeats, 1000).filter((id) => catalogById.get(id)?.kind === "feat"))];
+  return { level: raw.level, skills, slots, spells, languages: strings(raw.languages, 30), notes: strings(raw.notes, 100),
+    unplacedFeats, dismissedPlacements: strings(raw.dismissedPlacements, 1000) };
 }
 
 const foundryPackIds = new Map(Object.entries(catalog.compendiums ?? {}).map(([id, pack]) => [pack, id]));
@@ -99,9 +101,12 @@ function importFoundryChoices(c, features, snapshot) {
   const represented = new Set(activeAbilities(c).map(({ entry }) => entry.id).filter(Boolean));
   for (const { item, entry, slot } of features) {
     if (linked.has(item._id) || slot && entry && c.roadmap[slot.level]?.slots[slot.id] === entry.id || represented.has(entry?.id)) continue;
-    const parent = features.find((row) => row.item._id === item.flags?.pf2e?.grantedBy?.id);
+    const parentId = item.flags?.system?.grantedBy?.id ?? item.flags?.pf2e?.grantedBy?.id;
+    const parent = parentId && features.find((row) => row.item._id === parentId);
     if (entry?.kind === "feat" && parent?.entry && parent.slot && represented.has(parent.entry.id)) {
       planStep(c, parent.slot.level).extraGrants.push({ id: makeId(), kind: "feat", source: parent.entry.id, value: entry.id });
+    } else if (entry?.kind === "feat" && !slot && !parentId && !repeatableFeat(entry)) {
+      snapshot.unplacedFeats.push(entry.id);
     } else {
       snapshot.notes.push(`Verify ${item.name} from Forge. Its place in the roadmap is unassigned.`);
     }
@@ -304,6 +309,13 @@ function foundrySkillHistory(c) {
   return history;
 }
 
+function outstandingFoundryFeats(c) {
+  if (!c.foundry.unplacedFeats?.length) return [];
+  const timeline = activeAbilities({ ...c, level: 20 });
+  const present = new Set(timeline.map(({ entry }) => featNameKey(entry.name)));
+  return c.foundry.unplacedFeats.map((id) => catalogById.get(id)).filter((entry) => entry && !present.has(featNameKey(entry.name)));
+}
+
 function foundryReview(c) {
   const snapshot = c.foundry;
   if (!snapshot || snapshot.level > c.level) return [];
@@ -311,6 +323,9 @@ function foundryReview(c) {
   const savedLevel = { ...c, level };
   const sources = spellcastingSources(savedLevel);
   const issues = snapshot.notes.map((message) => ({ level, type: "review", message }));
+  for (const feat of outstandingFoundryFeats(c)) {
+    issues.push({ level, type: "review", message: `Verify ${feat.name} from Forge. Its place in the roadmap is unassigned.` });
+  }
   for (const source of sources) {
     const maximum = snapshot.slots[source.id];
     if (!maximum) continue;

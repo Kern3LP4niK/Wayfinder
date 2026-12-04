@@ -7,6 +7,21 @@ function importReviewTable(headings, rows, emptyText) {
       ${values.map((value) => `<td>${escapeHTML(value)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
 }
 
+function importPlacementReview(c) {
+  const suggestions = importPlacementSuggestions(c);
+  const buttons = (candidate, slot) => ["Accept", "Discard"].map((label) =>
+    `<button type="button" data-action="${label.toLowerCase()}-import-match" data-match="${escapeHTML(candidate.id)}"
+      data-match-slot="${escapeHTML(slot.id)}" aria-label="${label} placement for ${escapeHTML(candidate.name)}">${label}</button>`).join("");
+  const status = '<p id="import-placement-status" role="status" hidden></p>';
+  return card("Suggested placements", status + (suggestions.length ? `<p>These imported choices fit open places in the plan. Review each proposed level before recording it.</p>
+    <ul class="review-list">${suggestions.map(({ candidate, slot }) => {
+      const levels = [...new Set(candidate.options.map(({ level }) => level))].sort((a, b) => a - b);
+      const detail = levels.length === 1 ? "One eligible level" : `Other eligible levels · ${levels.filter((level) => level !== slot.level).join(", ")}`;
+      return `<li><span><strong>${escapeHTML(candidate.name)}</strong><small>Level ${slot.level} · ${escapeHTML(slot.label)}</small>
+        <small>${detail}</small></span><div class="plan-actions">${buttons(candidate, slot)}</div></li>`;
+    }).join("")}</ul>` : '<p class="muted">No suggested placements to review.</p>'), "", "import-review-matches");
+}
+
 function importReview(c) {
   const snapshot = c.foundry;
   const { level } = snapshot;
@@ -53,6 +68,7 @@ function importReview(c) {
     <p>Exported at level ${level}. Confirm learning and training levels as you reconstruct the build.</p>
     <label class="checkline">${checkbox("preferences.importReview", openImportReview)} Open this review after Foundry imports</label>`,
     '<button type="button" data-view="roadmap" data-end-import-review>Skip for now</button>', "import-review-header")}
+    ${importPlacementReview(c)}
     ${card("Languages", importReviewTable(["Language", "Acquired"], languageRows, "No languages recorded."), languageButton, "import-review-languages")}
     ${card("Spells", (snapshot.spells ? "" : '<p class="muted">Spells in the plan at the export level.</p>')
       + importReviewTable(["Spell", "Casting entry", "Rank", "Learned"], spellRows, "No matched spells recorded."), spellButton, "import-review-spells")}

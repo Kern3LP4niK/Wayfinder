@@ -31,7 +31,7 @@ let storageFailed = false;
 let loadFailed = false;
 let openImportReview = true;
 const IMPORT_REVIEW_SESSION_KEY = "wayfinder.import-review-sections";
-const importReviewHeadings = ["header", "languages", "spells", "skills"];
+const importReviewHeadings = ["header", "matches", "languages", "spells", "skills"];
 const importReviewSections = new Map();
 try { openImportReview = localStorage.getItem("wayfinder.import-review") !== "off"; } catch {}
 try {
@@ -564,6 +564,25 @@ document.addEventListener("click", ({ target }) => {
   const c = character();
   let focusPath;
   switch (command) {
+    case "accept-import-match":
+    case "discard-import-match": {
+      if (view !== "import-review" || !c.foundry) return;
+      const proposal = importPlacementSuggestions(c).find(({ candidate, slot }) =>
+        candidate.id === button.dataset.match && slot.id === button.dataset.matchSlot);
+      if (!proposal) return;
+      const { candidate, slot } = proposal;
+      const accept = command === "accept-import-match";
+      if (accept) candidate.apply(c, slot);
+      else c.foundry.dismissedPlacements.push(candidate.id);
+      setImportReviewSection(c.id, "matches");
+      save();
+      render();
+      const status = byId("import-placement-status");
+      status.hidden = false;
+      status.textContent = accept ? `Recorded ${candidate.name} at level ${slot.level}.` : `Discarded the suggestion for ${candidate.name}.`;
+      focusImportReview();
+      return;
+    }
     case "new": {
       const created = newCharacter();
       roster.push(created);
