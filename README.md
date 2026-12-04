@@ -34,7 +34,7 @@ Record starting languages under **Progression → Level 1 → Languages**. Ances
 
 Forge import uses explicit feat slots, supported choices, attribute boosts, casting entries, and spell records. It shows current skill ranks at the export’s level. **History to confirm** flags earlier choices with matching Forge records and undocumented acquisition levels. Use **Place imported spells** to reach the **Level learned** control and **Review starting skills** to record initial skill training. **Review** highlights differences between imported and calculated spell-slot maxima. Inventory is copied as text, and supported innate cantrips have their own entry. The export is read locally.
 
-Foundry imports open **Review Foundry import** after adding the character to the roster. It lists languages, spells, and skill ranks at the export’s level. Follow the links to record any learning or training levels you know. **Return to import review** takes you back to the same section after an edit. Choose **Skip for now** to close the review, or clear **Open this review after Foundry imports** to skip it automatically in this browser. Reopen the import review from **Review** at any time.
+Foundry imports open **Review Foundry import** after adding the character to the roster. It lists languages, spells, and skill ranks at the export’s level. Follow the links to record any learning or training levels you know. **Return to import review** takes you back to the same section after an edit or a refresh in the same tab. Choose **Skip for now** to close the review, or clear **Open this review after Foundry imports** to skip it automatically in this browser. Reopen the import review from **Progression**, **Spells**, **Skills**, or **Review**.
 
 ## Spellcasting
 

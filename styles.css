@@ -186,6 +186,7 @@ h1 { font-size: clamp(2rem, 5vw, 3.7rem); line-height: 1.08; margin: .3rem 0 .4r
   margin-inline-start: auto;
   margin-block-end: .75rem;
 }
+.import-review-return button { border-color: var(--gold); }
 .notice {
   display: flex;
   justify-content: space-between;

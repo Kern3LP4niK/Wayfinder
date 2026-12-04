@@ -30,8 +30,21 @@ let view = "roadmap";
 let storageFailed = false;
 let loadFailed = false;
 let openImportReview = true;
+const IMPORT_REVIEW_SESSION_KEY = "wayfinder.import-review-sections";
+const importReviewHeadings = ["header", "languages", "spells", "skills"];
 const importReviewSections = new Map();
 try { openImportReview = localStorage.getItem("wayfinder.import-review") !== "off"; } catch {}
+try {
+  for (const [id, section] of JSON.parse(sessionStorage.getItem(IMPORT_REVIEW_SESSION_KEY) ?? "[]")) {
+    if (typeof id === "string" && importReviewHeadings.includes(section)) importReviewSections.set(id, section);
+  }
+} catch {}
+
+function setImportReviewSection(id, section) {
+  if (section) importReviewSections.set(id, section);
+  else importReviewSections.delete(id);
+  try { sessionStorage.setItem(IMPORT_REVIEW_SESSION_KEY, JSON.stringify([...importReviewSections])); } catch {}
+}
 
 function loadRoster(value) {
   const saved = JSON.parse(value);
@@ -114,13 +127,18 @@ function renderChrome() {
     ? `<span><strong>Build in progress</strong> · Choose ${escapeHTML(stats.pending.join(", "))}.</span>${view !== "build" ? '<button type="button" data-view="roadmap">Open progression</button>' : ""}`
     : "";
   const returnBar = byId("import-review-return");
-  if (returnBar) returnBar.hidden = view === "import-review" || !importReviewSections.has(c.id);
+  if (returnBar) {
+    const reviewing = importReviewSections.has(c.id);
+    const editing = ["roadmap", "spells", "skills", "library"].includes(view);
+    returnBar.hidden = !c.foundry || view === "import-review" || (!reviewing && !editing);
+    returnBar.querySelector("button").textContent = reviewing ? "Return to import review" : "Review Foundry import";
+  }
 }
 
 function render({ focusPath } = {}) {
   const c = character();
   const stats = sheetStats(c);
-  if (view === "import-review" && !importReviewSections.has(c.id)) importReviewSections.set(c.id, "");
+  if (view === "import-review" && !importReviewSections.has(c.id)) setImportReviewSection(c.id, "header");
   renderChrome();
   for (const tab of byId("navigation").querySelectorAll("[data-view]")) {
     if (tab.dataset.view === (view === "import-review" ? "review" : view)) tab.setAttribute("aria-current", "page");
@@ -521,14 +539,14 @@ document.addEventListener("click", ({ target }) => {
   const button = target.closest("button[data-view], button[data-action], button[data-character], button[data-plan]");
   if (!button) return;
   if (view === "import-review" && button.dataset.importReviewSection) {
-    importReviewSections.set(activeId, button.dataset.importReviewSection);
+    setImportReviewSection(activeId, button.dataset.importReviewSection);
   }
   if (button.dataset.plan) {
     handlePlannerClick(button);
     return;
   }
   if (button.dataset.view) {
-    if (button.hasAttribute("data-end-import-review")) importReviewSections.delete(activeId);
+    if (button.hasAttribute("data-end-import-review")) setImportReviewSection(activeId);
     if (libraryPick) resetLibraryFilters();
     libraryPick = null;
     view = button.dataset.view;
@@ -571,7 +589,7 @@ document.addEventListener("click", ({ target }) => {
     }
     case "remove-character": {
       if (!confirm(`Remove ${labelName(c)} from this browser?`)) return;
-      importReviewSections.delete(activeId);
+      setImportReviewSection(activeId);
       roster = roster.filter((item) => item.id !== activeId);
       if (!roster.length) roster.push(newCharacter());
       activate(roster[0], "roadmap");
