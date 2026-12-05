@@ -76,7 +76,7 @@ function readDraft(raw) {
 }
 
 function showSaveStatus() {
-  byId("save-status").textContent = storageError ? "Browser storage unavailable" : "Draft saved on this device";
+  byId("save-status").textContent = storageError ? "Browser storage unavailable" : "Character saved in this browser";
   byId("save-status").hidden = !storageError && !draft.build && !Object.keys(draft.choices).length && !draft.name;
 }
 
@@ -89,17 +89,21 @@ function saveDraft() {
     storageError = true;
   }
   showSaveStatus();
-  showDraftPicker();
+  showCharacterPicker();
 }
 
-function showDraftPicker() {
+function showCharacterPicker() {
   const picker = byId("draft-picker");
-  picker.hidden = workspace.drafts.length < 2;
-  picker.innerHTML = workspace.drafts.map((item, index) => `
-    <option value="${escapeText(item.id)}"${item === draft ? " selected" : ""}>${escapeText(item.name.trim() || item.build?.name.trim() || `Draft ${index + 1}`)}</option>`).join("");
+  picker.innerHTML = workspace.drafts.map((item, index) => {
+    const name = item.name.trim() || item.build?.name.trim() || `Untitled character ${index + 1}`;
+    const role = item.build ? displayChoice(item.build.className, item.build.customClass) : getChoice("class", item.choices)?.name;
+    const level = item.build && `Level ${item.build.level}`;
+    const label = [name, role, level].filter(Boolean).join(" · ");
+    return `<option value="${escapeText(item.id)}"${item === draft ? " selected" : ""}>${escapeText(label)}</option>`;
+  }).join("");
 }
 
-function switchDraft(item, initialView = "roadmap") {
+function switchDraft(item, initialView = "roadmap", focus = byId("step-title")) {
   draft = item;
   currentStep = Math.min(item.step, lastAvailableStep());
   query = "";
@@ -111,7 +115,7 @@ function switchDraft(item, initialView = "roadmap") {
   byId("change-notice").hidden = true;
   renderStep();
   saveDraft();
-  byId("step-title").focus();
+  focus.focus();
 }
 
 function startPlanner() {
@@ -372,12 +376,12 @@ document.addEventListener("input", (event) => {
 
 renderStep();
 showSaveStatus();
-showDraftPicker();
+showCharacterPicker();
 bindProgressionFields();
 
 byId("draft-picker").addEventListener("change", ({ target }) => {
   const selected = workspace.drafts.find(({ id }) => id === target.value);
-  if (selected) switchDraft(selected);
+  if (selected && selected !== draft) switchDraft(selected, "roadmap", target);
 });
 
 byId("reference-level").addEventListener("change", ({ target }) => {

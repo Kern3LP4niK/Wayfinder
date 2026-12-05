@@ -2,6 +2,8 @@
 
 Create and plan a Pathfinder Second Edition character in your browser. Use the hosted app or open the local HTML file. Drafts save in that browser at the address where you created them. [Open Wayfinder 2](https://kern3lp4nik.github.io/Wayfinder/v2/) · [Local HTML](index.html)
 
+Use **New character** to start another build and the **Characters** menu to switch between them. Each character saves its own choices, current planner step, and pinned reference level.
+
 Choose an ancestry, a compatible heritage, a background, and a class. Each step shows what the choice gives you. **Review** collects the four selections and an optional name. You can revisit earlier choices. Changing ancestry clears a heritage that no longer applies and keeps a compatible versatile heritage.
 
 Select **Build level 1** to start the guided planner. The overview shows automatic gains and open choices. Each level offers the steps it needs for features, boosts, skills, languages, feats, and spells. You can preview any level through 20 and return to earlier choices. **Edit foundation** brings you back to your starting selections.

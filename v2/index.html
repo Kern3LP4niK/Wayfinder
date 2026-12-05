@@ -6,7 +6,7 @@
   <meta name="color-scheme" content="dark">
   <meta name="description" content="Create a Pathfinder Second Edition character one choice at a time.">
   <title>Wayfinder 2 · Character Creator</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=2">
   <script defer src="foundation-data.js"></script>
   <script defer src="engine/catalog-data.js"></script>
   <script defer src="engine/summoner-remaster.js?v=2"></script>
@@ -28,7 +28,7 @@
   <script defer src="engine/build-tree.js"></script>
   <script defer src="spell-planner.js"></script>
   <script defer src="progression.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=2"></script>
 </head>
 <body>
   <a class="skip-link" href="#step-title">Skip to current choice</a>
@@ -36,10 +36,12 @@
     <div class="brand"><span class="brand-mark" aria-hidden="true">✧</span><span>Wayfinder <b>2</b></span></div>
     <div class="toolbar">
       <span class="game">Pathfinder Second Edition</span>
-      <label class="visually-hidden" for="draft-picker">Character draft</label>
-      <select id="draft-picker" hidden></select>
+      <label class="character-picker" for="draft-picker">
+        <span>Characters</span>
+        <select id="draft-picker"></select>
+      </label>
       <button class="secondary" type="button" id="resume-plan" hidden>Return to plan</button>
-      <button class="secondary" type="button" id="new-draft">New draft</button>
+      <button class="secondary" type="button" id="new-draft">New character</button>
       <button class="secondary" type="button" id="import-draft">Import</button>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
     </div>

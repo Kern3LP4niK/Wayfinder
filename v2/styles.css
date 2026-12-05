@@ -67,6 +67,7 @@ button:disabled { cursor: default; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: end; gap: .45rem; }
 .toolbar .secondary { min-height: 2.4rem; padding: .32rem .7rem; font-size: .875rem; }
 .toolbar .game { margin-right: .45rem; }
+.character-picker { display: flex; align-items: center; gap: .45rem; max-width: 100%; color: var(--muted); font-size: .875rem; }
 
 .workspace {
   display: grid;
@@ -446,7 +447,7 @@ input::placeholder { color: #b9acc3; opacity: 1; }
   color: var(--text);
   font: inherit;
 }
-#draft-picker { max-width: 12rem; min-height: 2.4rem; font-size: .875rem; }
+#draft-picker { min-width: min(10rem, 42vw); max-width: min(18rem, 52vw); min-height: 2.4rem; font-size: .875rem; }
 .planning .field > input, .planning .field > select, .planning textarea { width: 100%; }
 .planning input[type=checkbox] { accent-color: var(--accent); width: 1rem; height: 1rem; margin: .2rem .3rem 0 0; }
 .checkline { min-height: 2rem; display: flex; align-items: baseline; gap: .25rem; }
