@@ -104,7 +104,7 @@ $dedicationFilter = @'
 Adapt-Engine 'planner-parts.js' '    ${scoped ? `<label class="checkline"><input type="checkbox" data-plan-field="gm"' ($dedicationFilter + "`n" + '    ${scoped ? `<label class="checkline"><input type="checkbox" data-plan-field="gm"')
 Adapt-Engine 'planner-parts.js' 'if (!gm && !matchesLibrarySlot(c, entry, libraryPick)) return false;' 'if ((libraryFilter.dedications && !isDedication(entry)) || (!gm && !matchesLibrarySlot(c, entry, libraryPick))) return false;'
 Adapt-Engine 'planner-parts.js' 'key === "gm" ? target.checked' '["gm", "dedications"].includes(key) ? target.checked'
-Adapt-Engine 'planner-parts.js' 'if ((slot || libraryPick.supplement) && classEntry(c)?.remaster)' ('libraryFilter.dedications = Object.hasOwn(button.dataset, "dedicationsOnly");' + "`n      " + 'if ((slot || libraryPick.supplement) && classEntry(c)?.remaster)')
+Adapt-Engine 'planner-parts.js' 'if (libraryPick.spec?.classTrait === "summoner")' ('libraryFilter.dedications = Object.hasOwn(button.dataset, "dedicationsOnly");' + "`n      " + 'if (libraryPick.spec?.classTrait === "summoner")')
 
 # Signature choices on granted spells belong to the grant and do not create a learned spell.
 $effective = Section ([IO.File]::ReadAllText((Join-Path $source 'spellcasting.js'))) 'function effectiveSpellRecords(' 'function spellEligibility'

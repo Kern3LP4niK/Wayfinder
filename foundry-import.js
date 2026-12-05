@@ -33,11 +33,10 @@ function foundryCatalogItem(item) {
   const names = [item.name, item.name.replace(/\s+\([^()]*\)$/, "")];
   const types = item.type === "feat" ? ["feat", "feature"] : [item.type];
   const entry = direct ?? types.flatMap((kind) => names.map((name) => findCatalogName(kind, name))).find(Boolean);
-  if (archetypeGroup(entry) !== "summoner") return entry;
   const publication = item.system?.publication;
   const remaster = typeof publication?.remaster === "boolean" ? publication.remaster
     : item.name === "Basic Summoner Spellcasting" && [4, 6].includes(item.system?.level?.value)
-      ? item.system.level.value === 4 : entry.remaster;
+      ? item.system.level.value === 4 : entry?.remaster;
   return summonerFeatVersion(entry, remaster) ?? entry;
 }
 
@@ -90,7 +89,11 @@ function importFoundryChoices(c, features, snapshot) {
           : featureOptions(spec).some(({ id }) => id === option.id);
         const exact = foundryCatalogUuid(value);
         const eligible = children.filter(({ entry: option }) => option && permitted(option));
-        const child = exact && permitted(exact) ? exact : eligible.length === 1 ? eligible[0].entry : null;
+        const summonerChoice = spec.classTrait === "summoner";
+        const linkedVersion = summonerChoice && exact
+          ? eligible.find(({ entry: option }) => compendiumUuid(option) === compendiumUuid(exact))?.entry : undefined;
+        const version = summonerChoice ? summonerFeatVersion(exact, entry.remaster) ?? exact : exact;
+        const child = linkedVersion ?? (version && permitted(version) ? version : eligible.length === 1 ? eligible[0].entry : null);
         if (child) {
           planStep(c, level).features[key] = child.id;
           eligible.filter(({ entry: option }) => option.id === child.id).forEach(({ item: match }) => linked.add(match._id));

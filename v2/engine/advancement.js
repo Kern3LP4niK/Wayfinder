@@ -64,7 +64,7 @@ const archetypeGroup = (entry) => entry?.path?.match(/^packs\/feats\/archetype\/
 const isSummonerDedication = (entry) => archetypeGroup(entry) === "summoner" && isDedication(entry);
 
 function summonerFeatVersion(entry, remaster) {
-  if (archetypeGroup(entry) !== "summoner") return undefined;
+  if (entry?.kind !== "feat" || !Object.hasOwn(summonerRemasterUpdates, entry.compendiumId ?? entry.id?.split("/")[1])) return undefined;
   if (entry.remaster === remaster) return entry;
   return catalogById.get(remaster ? `${entry.id}-remaster` : entry.id.replace(/-remaster$/, ""));
 }

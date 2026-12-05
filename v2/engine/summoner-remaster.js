@@ -4,6 +4,10 @@
 // so saved Secrets of Magic plans still resolve to their original rules.
 const summonerRemasterRevision = "42040d8b7850e7a99389887e2e0d8ae166b08815";
 const summonerRemasterUpdates = {
+  eCzIiTjI4mQFYe9D: {
+    path: "packs/feats/class/summoner/level-2/steed-form.json",
+    description: "You keep your full actions when riding your eidolon, which must be at least one size category larger than you. While you are mounted, your eidolon's move actions gain the tandem trait. Other riders get no benefit from the feat.",
+  },
   SwzPqEsLzZpNufvm: {
     description: "Choose an eidolon and gain Manifest Eidolon. The dedication bars tandem actions and lets only one of you perform an exploration activity at a time. Your eidolon is trained in unarmed attacks and unarmored defense and shares your Perception, saving throw, and skill proficiencies. You gain the eidolon's listed skill trainings, choosing an untrained skill in place of each duplicate. Start its higher Strength or Dexterity at +3 and the other at +2. At level 5, restore the higher modifier to +4 before choosing the four eidolon boosts. Choose four more at levels 10, 15, and 20.",
   },
@@ -30,7 +34,9 @@ const summonerRemasterUpdates = {
 function remasteredSummonerFeats(items) {
   return items.flatMap((entry) => {
     const id = entry.id.split("/")[1];
-    if (!entry.path?.startsWith("packs/feats/archetype/summoner/") || !Object.hasOwn(summonerRemasterUpdates, id)) return [];
+    const summonerFeat = entry.path?.startsWith("packs/feats/archetype/summoner/")
+      || entry.path?.startsWith("packs/feats/class/summoner/");
+    if (!summonerFeat || !Object.hasOwn(summonerRemasterUpdates, id)) return [];
     return [{
       ...entry, ...summonerRemasterUpdates[id], id: `${entry.id}-remaster`, compendiumId: id,
       source: "Pathfinder Impossible Magic", license: "ORC", remaster: true, sourceRevision: summonerRemasterRevision,

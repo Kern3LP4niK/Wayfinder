@@ -480,8 +480,10 @@ function libraryResults(c) {
   if (scoped || tokens.length) {
     const prefix = tokens.join(" ");
     const order = { eligible: 0, check: 1, blocked: 2 };
+    const currentSummoner = libraryPick?.spec?.classTrait !== "summoner" || libraryPick.source?.remaster !== false;
+    const preferredSummoner = (entry) => Number(summonerFeatVersion(entry, currentSummoner) === entry);
     results.sort((a, b) => Number(b.name.toLowerCase().startsWith(prefix)) - Number(a.name.toLowerCase().startsWith(prefix))
-      || Number(archetypeGroup(b) === "summoner" && b.remaster) - Number(archetypeGroup(a) === "summoner" && a.remaster)
+      || preferredSummoner(b) - preferredSummoner(a)
       || (scoped ? order[eligibilityKind(featFindings.get(a.id))] - order[eligibilityKind(featFindings.get(b.id))] : 0));
   }
   return `<p class="library-count" role="status">${results.length.toLocaleString()} results</p>
@@ -568,7 +570,8 @@ case "choose":
       if (plan === "choose-supplement") libraryPick = { level: c.level, supplement: id };
       resetLibraryFilters();
       libraryFilter.dedications = Object.hasOwn(button.dataset, "dedicationsOnly");
-      if ((slot || libraryPick.supplement) && classEntry(c)?.remaster) libraryFilter.edition = "remaster";
+      if (libraryPick.spec?.classTrait === "summoner") libraryFilter.edition = libraryPick.source.remaster ? "remaster" : "legacy";
+      else if ((slot || libraryPick.supplement) && classEntry(c)?.remaster) libraryFilter.edition = "remaster";
       if (kind === "class" || kind === "archetype") {
         const selected = catalogById.get(c.roadmap[c.level]?.slots[slot]);
         if (archetypeGroup(selected) === "summoner") libraryFilter.edition = selected.remaster ? "remaster" : "legacy";
