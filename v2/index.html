@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="Create a Pathfinder Second Edition character one choice at a time.">
+  <title>Wayfinder 2 · Character Creator</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="foundation-data.js"></script>
+  <script defer src="engine/catalog-data.js"></script>
+  <script defer src="engine/summoner-remaster.js"></script>
+  <script defer src="engine/deity-skills.js"></script>
+  <script defer src="engine/language-data.js"></script>
+  <script defer src="engine/advancement.js"></script>
+  <script defer src="engine/eidolons.js"></script>
+  <script defer src="engine/multiclass.js"></script>
+  <script defer src="engine/rules.js"></script>
+  <script defer src="engine/languages.js"></script>
+  <script defer src="engine/spellcasting.js"></script>
+  <script defer src="engine/spellbook-ui.js"></script>
+  <script defer src="engine/validation.js"></script>
+  <script defer src="engine/forge.js"></script>
+  <script defer src="engine/foundry-import.js"></script>
+  <script defer src="engine/import-matching.js"></script>
+  <script defer src="engine/import-review.js"></script>
+  <script defer src="engine/planner-parts.js"></script>
+  <script defer src="engine/build-tree.js"></script>
+  <script defer src="spell-planner.js"></script>
+  <script defer src="progression.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#step-title">Skip to current choice</a>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark" aria-hidden="true">✧</span><span>Wayfinder <b>2</b></span></div>
+    <div class="toolbar">
+      <span class="game">Pathfinder Second Edition</span>
+      <label class="visually-hidden" for="draft-picker">Character draft</label>
+      <select id="draft-picker" hidden></select>
+      <button class="secondary" type="button" id="resume-plan" hidden>Return to plan</button>
+      <button class="secondary" type="button" id="new-draft">New draft</button>
+      <button class="secondary" type="button" id="import-draft">Import</button>
+      <input type="file" id="import-file" accept=".json,application/json" hidden>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside class="journey" aria-labelledby="journey-title">
+      <div class="journey-art" aria-hidden="true"></div>
+      <div class="journey-body">
+        <div class="journey-heading">
+          <span class="eyebrow" id="journey-phase">Level 1 foundation</span>
+          <h1 id="journey-title">Create a<br class="desktop-break"> character</h1>
+        </div>
+        <dl id="summary" class="summary"></dl>
+        <section id="build-reference" class="build-reference" aria-label="Build reference" hidden>
+          <label class="field" for="reference-level">
+            <span>Reference through level</span>
+            <select id="reference-level"></select>
+          </label>
+          <div id="reference-readout" class="reference-readout" role="region" aria-label="Stats and recorded choices" tabindex="0">
+            <div id="level-stats"></div>
+            <div id="reference-selections"></div>
+          </div>
+        </section>
+        <p id="save-status" class="save-status" role="status"></p>
+      </div>
+    </aside>
+    <main class="builder">
+      <nav class="steps" id="navigation" aria-label="Character creation steps"><ol id="steps"></ol></nav>
+      <div class="builder-body">
+        <header class="step-heading">
+          <h2 id="step-title" tabindex="-1"></h2>
+          <p id="step-description"></p>
+        </header>
+        <p id="change-notice" class="notice" role="status" hidden></p>
+        <div id="screen"></div>
+      </div>
+      <footer class="actions">
+        <button type="button" class="secondary" id="back">Back</button>
+        <span id="step-count" class="step-count"></span>
+        <button type="button" class="primary" id="continue">Continue</button>
+      </footer>
+    </main>
+  </div>
+  <noscript>Enable JavaScript to open the character creator.</noscript>
+</body>
+</html>

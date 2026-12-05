@@ -1,5 +1,7 @@
 # Wayfinder
 
+Wayfinder 2 guides you through character creation and advancement one level at a time. [Open Wayfinder 2](https://kern3lp4nik.github.io/Wayfinder/v2/) · [Source and documentation](v2/)
+
 Wayfinder is a personal Pathfinder Second Edition character builder and level 1–20 planner with a playable sheet. Open [index.html](index.html) in a current browser. The app and its rules library run locally with no install, account, or server.
 
 Wayfinder starts in dark mode. Use **Light mode** or **Dark mode** in the header to save your preference for this browser.

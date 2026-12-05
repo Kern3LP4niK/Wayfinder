@@ -11,7 +11,7 @@
       if (localStorage.getItem("wayfinder.theme") === "light") document.documentElement.dataset.theme = "light";
     } catch {}
   </script>
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=7">
   <script defer src="catalog-data.js"></script>
   <script defer src="summoner-remaster.js"></script>
   <script defer src="deity-skills.js"></script>
@@ -37,6 +37,7 @@
   <header class="topbar">
     <div class="brand"><span class="brand-icon" aria-hidden="true">✦</span><div><strong>Wayfinder</strong><small>PATHFINDER 2E REMASTER</small></div></div>
     <div class="toolbar">
+      <a class="version-link" href="v2/">Wayfinder 2</a>
       <input type="file" id="import-file" accept=".json,application/json" hidden>
       <button type="button" data-action="import">Import</button>
       <button type="button" data-action="export">Export</button>

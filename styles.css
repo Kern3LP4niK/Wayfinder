@@ -98,6 +98,7 @@ button:hover { background: var(--pine-light); }
 button:disabled { cursor: default; opacity: .62; }
 .toolbar button { background: transparent; color: #fff9eb; border-color: #799085; }
 .toolbar button:hover { background: #304e43; }
+.toolbar .version-link { color: #efcb89; font-size: .875rem; font-weight: 600; white-space: nowrap; }
 .toolbar .primary { background: #f0cf95; color: #262519; border-color: #f0cf95; }
 .toolbar .primary:hover { background: #ffdda3; }
 button.danger { color: var(--alert); border-color: var(--alert-line); }
